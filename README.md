@@ -15,7 +15,7 @@ Open `index.html` from a local copy or use the [hosted page](https://rareone0602
 
 The app reads positive values of feature `16173` from bootstrap keyword records. For repeated IDs it keeps the largest valid observation. Scores run from 0 for the smallest observation to 100 for the largest. Equal values share a rank, as in 1, 1, 3. If all observations are equal, everyone scores 100.
 
-Analysis stops if a paste identifies more than one account across inline configuration and JSON blocks. It also stops if a bootstrap measurement would change when converted to a browser number and back to decimal.
+Analysis stops if a paste identifies more than one account across inline configuration and JSON blocks. The app parses inline JavaScript without running it. An incomplete or invalid script, or a `USER_ID` value that requires executing code, stops the analysis. A bootstrap measurement must also survive conversion to a browser number and back to decimal.
 
 The flag is a local heuristic. It is set when feature `16174` exceeds half of `16173` plus 0.4. A missing measurement gives **Unknown**. The fraction counts only measured flags. If there are no usable bootstrap observations after removing the account itself, the app uses the order of unique inbox contacts. These scores describe position alone. The raw feature and flag are then unavailable.
 
@@ -55,6 +55,6 @@ npm run smoke
 
 Edit the source in `js/`. To regenerate the committed `dist/app.js`, run `npm run build`. The build uses esbuild only during development. It embeds the worker code so every analysis can start a fresh worker without fetching scripts. The tests rebuild in memory and compare every byte with the shipped bundle.
 
-[Mike Bostock's D3 7.9.0](vendor/LICENSE-D3) comes from the npm distribution. [Shantell Sans](vendor/OFL-ShantellSans.txt) is the Latin subset from phy's style kit. Both assets and licences are in `vendor/`.
+[Mike Bostock's D3 7.9.0](vendor/LICENSE-D3) comes from the npm distribution. [Shantell Sans](vendor/OFL-ShantellSans.txt) is the Latin subset from phy's style kit. The offline worker bundles [Acorn 8.17.0](vendor/LICENSE-Acorn) from the npm package's unmodified `dist/acorn.mjs`. The sources and licences are in `vendor/`.
 
 Thanks to Yuda and [GANSOONLEE](https://github.com/GANSOONLEE) for testing.

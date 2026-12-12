@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { Worker } from 'node:worker_threads';
 import { readCSV } from '../js/csv.js';
-import { inlineSource, keyword, source } from './fixtures.js';
+import { contactsBlock, inlineConfigs, inlineSource, keyword, source } from './fixtures.js';
 
 // Use the exact worker Blob shipped in dist, including esbuild's string
 // escaping. Only the browser message port needs a Node adapter.
@@ -56,6 +56,50 @@ test('shipped worker rejects mixed accounts across comments in inline owner fiel
     const single = await analyse(inline);
     assert.equal(single.type, 'ready');
     assert.deepEqual(single.rows.map(e => [e.fromId, e.toId]), [['701', '703']]);
+  }
+});
+
+for (const [name, script] of inlineConfigs) {
+  test('shipped worker finds the owner with ' + name + ' and rejects both mixed orders', async () => {
+    const first = '<script>' + script + '</script>' + contactsBlock;
+    const second = source('702', 1);
+    for (const mixed of [first + second, second + first]) {
+      const result = await analyse(mixed);
+      assert.equal(result.type, 'error');
+      assert.equal(result.operation, 'analyse');
+      assert.match(result.message, /Multiple account IDs/);
+    }
+    const single = await analyse(first);
+    assert.equal(single.type, 'ready');
+    assert.deepEqual(single.rows.map(e => [e.fromId, e.toId]), [['701', '703']]);
+  });
+}
+
+test('shipped worker ignores JS decoys, reads exact module IDs and never runs scripts', async () => {
+  const script = `<script type="module">
+    const pattern = /USER_ID:710/;
+    const text = \`USER_ID:711 \${6 / 2}\`;
+    const { USER_ID: viewer } = anotherObject;
+    throw new Error('Do not execute pasted code');
+    export const config = { ["USER_ID"]: 9007199254740993 };
+  </script>`;
+  const result = await analyse(script + contactsBlock);
+  assert.equal(result.type, 'ready');
+  assert.deepEqual(result.rows.map(e => e.fromId), ['9007199254740993', '9007199254740993']);
+});
+
+test('shipped worker rejects malformed scripts and unresolved owner values without echoing source', async () => {
+  for (const invalid of [
+    '<script>const privateMarker = /unterminated; window.config = {USER_ID:701};</script>',
+    '<script>window.config = {USER_ID:701}; const privateMarker = ;</script>',
+    '<script>window.config = {USER_ID:privateMarker};</script>',
+    '<script>{"USER_ID":7.01e2}</script>',
+    '<script>const privateMarker = {USER_ID:701}',
+  ]) {
+    const result = await analyse(source('702') + contactsBlock + invalid);
+    assert.equal(result.type, 'error');
+    assert.equal(result.operation, 'analyse');
+    assert.doesNotMatch(result.message, /privateMarker|701|702/);
   }
 });
 

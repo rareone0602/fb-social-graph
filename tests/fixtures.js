@@ -24,11 +24,21 @@ export function source(id = owner, n = 3) {
     <script type="application/json">${JSON.stringify(payload)}</script>`;
 }
 
+export const contactsBlock = '<script>' + JSON.stringify({ bootstrap_keywords: {
+  edges: [keyword('701', 'Self', 5), keyword('703', 'Contact', 4)],
+} }) + '</script>';
+
 export function inlineSource(id) {
-  const edges = [keyword('701', 'Self', 5), keyword('703', 'Contact', 4)];
-  return '<script>window.config = {"USER_ID":' + id + '};</script>' +
-    '<script>' + JSON.stringify({ bootstrap_keywords: { edges } }) + '</script>';
+  return '<script>window.config = {"USER_ID":' + id + '};</script>' + contactsBlock;
 }
+
+export const inlineConfigs = [
+  ['a regex literal', String.raw`const re = /https?:\/\//; window.config={USER_ID: /* viewer */ 701};`],
+  ['a Unicode identifier escape', String.raw`window.config={\u0055SER_ID:701};`],
+  ['a Unicode code point escape', String.raw`window.config={\u{55}SER_ID:701};`],
+  ['escaped string literals', String.raw`window.config={"\x55SER_ID":"\x37\u0030\u{31}"};`],
+  ['a template interpolation', 'const msg = `USER_ID:710 ${(window.config = {USER_ID: 701})}`;'],
+];
 
 export const header = 'Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active\r\n';
 

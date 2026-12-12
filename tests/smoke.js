@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { attackName, source, inlineSource, keyword, owner, header } from './fixtures.js';
+import { attackName, contactsBlock, inlineConfigs, source, inlineSource, keyword, owner, header } from './fixtures.js';
 import { readCSV } from '../js/csv.js';
 
 const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml', css: 'text/css', woff2: 'font/woff2' };
@@ -252,6 +252,15 @@ try {
     await expectRejection(inlineSource(id) + source('702'), /Multiple account IDs/);
   }
   console.log('PASS mixed inline and JSON accounts rejected by the shipped worker');
+
+  for (const [, script] of inlineConfigs) {
+    const first = '<script>' + script + '</script>' + contactsBlock;
+    const second = source('702');
+    await expectRejection(first + second, /Multiple account IDs/);
+    await expectRejection(second + first, /Multiple account IDs/);
+  }
+  await expectRejection(source('702') + '<script>const broken = /unterminated;</script>', /invalid inline script/);
+  console.log('PASS regex, Unicode escapes and templates in both orders, invalid scripts block exports');
 
   const measurements = base => '<span>USER_ID:701</span><script>' + JSON.stringify({
     USER_ID: '702', bootstrap_keywords: { edges: [keyword('701', 'Equal', base, 0.682), keyword('703', 'Other', 0.1)] },

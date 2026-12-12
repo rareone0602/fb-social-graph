@@ -12,6 +12,9 @@ import { file, source, header } from './fixtures.js';
 test('shipped app and embedded worker match a complete in-memory rebuild byte for byte', async () => {
   const shipped = readFileSync('dist/app.js');
   assert.ok(shipped.equals(await buildBundle()), 'Run npm run build to regenerate dist/app.js.');
+  assert.ok(shipped.includes(readFileSync('vendor/LICENSE-Acorn')));
+  const acorn = createHash('sha256').update(readFileSync('vendor/acorn-8.17.0.mjs')).digest('hex');
+  assert.equal(acorn, '1cbcbf252a5800e496dc505c706f309a9dd4e1789392e12963c77ae9497ff6f7');
 });
 
 test('P0.1 / P0.3 local runtime assets and CSP, no HTML sinks, event attributes or avatar loads', () => {

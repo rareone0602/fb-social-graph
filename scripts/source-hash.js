@@ -8,5 +8,8 @@ export function sourceHash() {
       hash.update(name).update(readFileSync(dir + '/' + name));
     }
   }
+  for (const name of ['vendor/acorn-8.17.0.mjs', 'vendor/LICENSE-Acorn']) {
+    hash.update(name).update(readFileSync(name));
+  }
   return hash.digest('hex');
 }
