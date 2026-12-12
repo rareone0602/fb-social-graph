@@ -1,183 +1,139 @@
-/**
- * Stats + ranked table + the single chart that's earned its place.
- * Depends on: window.t() from i18n.js, window.currentLang from i18n.js
- *
- * Layout (top to bottom):
- *   1. Stats bar — three narrative facts
- *   2. D3 Orbit Graph — hero piece
- *   3. Active/Inactive donut — single comparative fact that survived the cull
- *   4. Search / Export / Share controls
- *   5. Table with profile pictures and clickable names
- */
+import { t, flagLabel } from './i18n.js';
+import { profileURL } from './identity.js';
+import { PAGE_SIZE } from './store.js';
+import { disposeGraph, renderGraph, highlightGraphNode } from './graph.js';
 
-window.clearCharts = function () {
-  document.getElementById('charts').innerHTML = '';
-  document.getElementById('table-container').innerHTML = '';
-  document.getElementById('graph-section').style.display = 'none';
-  document.getElementById('table-controls').style.display = 'none';
-  document.querySelectorAll('.d3-tooltip').forEach(el => el.remove());
-};
+export const byId = id => document.getElementById(id);
 
-window.renderAll = function (profiles, topN = 50) {
-  clearCharts();
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
 
-  document.getElementById('charts').innerHTML = `
-    <div class="stats-bar" id="stats-bar"></div>
-    <div class="chart-row">
-      <div class="chart-box chart-full" id="chart-donut" style="min-height:340px"></div>
-    </div>
-  `;
-
-  renderStats(profiles);
-
-  // ── D3 Orbit Graph (hero) ──
-  const graphSection = document.getElementById('graph-section');
-  graphSection.style.display = 'block';
-  document.getElementById('graph-title').textContent = t('graphTitle');
-  try { renderGraph(profiles, topN); } catch (e) { console.warn('D3 graph failed:', e); }
-  // Show import legend if there are imported edges
-  const legendImport = document.getElementById('legend-import');
-  if (legendImport) legendImport.style.display = (window._importedEdges || []).length ? '' : 'none';
-  // Render contributor chip strip (no-op if empty)
-  if (typeof window.renderContributors === 'function') window.renderContributors();
-
-  // ── Donut chart ──
-  requestAnimationFrame(() => {
-    try { renderDonut(profiles); } catch (e) { console.warn('Donut chart failed:', e); }
-  });
-
-  // ── Table with search/export controls ──
-  document.getElementById('table-controls').style.display = 'flex';
-  document.getElementById('search-input').value = '';
-  document.getElementById('search-input').placeholder = t('searchPlaceholder');
-  document.getElementById('btn-export').textContent = t('btnExport');
-  renderTable(profiles);
-};
-
-// ── Stats ────────────────────────────────────────────────────────────────────
-
-function countMutualBestFriends(profiles) {
-  const edges = window._importedEdges || [];
-  if (!edges.length || !profiles.length) return 0;
-  const selfName = (window._selfName || '').toLowerCase();
-  if (!selfName) return 0;
-  const myTopName = profiles[0].name.toLowerCase();
-
-  // Group edges by contributor (fromName), find each contributor's top-1 (max normalised)
-  const topByContributor = new Map();
-  for (const e of edges) {
-    const k = e.fromName.toLowerCase();
-    const cur = topByContributor.get(k);
-    if (!cur || e.normalised > cur.normalised) topByContributor.set(k, e);
+export function clearCharts() {
+  disposeGraph();
+  for (const id of ['charts', 'table-container', 'contributors', 'graph-title', 'search-count', 'import-status']) {
+    byId(id).replaceChildren();
   }
+  for (const id of ['contributors', 'legend-import', 'import-status', 'btn-combined', 'export-note']) byId(id).hidden = true;
+  byId('graph-section').style.display = 'none';
+  byId('table-controls').style.display = 'none';
+  byId('search-input').value = '';
+}
 
-  let mutual = 0;
-  for (const [contribName, top] of topByContributor) {
-    if (contribName === myTopName && top.toName.toLowerCase() === selfName) mutual++;
+// Use the same bounded window for results, contributor lists and the dialog.
+function pager(total, offset) {
+  const nav = element('nav', undefined, 'pager');
+  if (total <= PAGE_SIZE) {
+    nav.hidden = true;
+    return nav;
   }
-  return mutual;
-}
-
-function renderStats(profiles) {
-  const n = profiles.length;
-  const nActive = profiles.filter(p => p.active).length;
-  const topName = profiles[0]?.name || '—';
-  const mutual = countMutualBestFriends(profiles);
-
-  const tiles = [
-    `<div class="stat stat-narrative">
-       <span class="stat-label">${t('statTopLabel')}</span>
-       <span class="stat-val">${escapeHtml(topName)}</span>
-     </div>`,
-    `<div class="stat stat-narrative">
-       <span class="stat-label">${t('statActiveLabel')}</span>
-       <span class="stat-val">${t('statActiveVal', nActive, n)}</span>
-     </div>`,
-  ];
-  if (mutual > 0) {
-    tiles.push(
-      `<div class="stat stat-narrative stat-mutual">
-         <span class="stat-label">${t('statMutualLabel')}</span>
-         <span class="stat-val">${t('statMutualVal', mutual)}</span>
-       </div>`
-    );
+  function button(key, start) {
+    const b = element('button', t(key));
+    b.type = 'button';
+    b.disabled = start < 0 || start >= total;
+    b.dataset.offset = start;
+    return b;
   }
-
-  document.getElementById('stats-bar').innerHTML = tiles.join('');
+  const range = `${offset + 1}–${Math.min(offset + PAGE_SIZE, total)} / ${total}`;
+  nav.append(button('previous', offset - PAGE_SIZE), element('span', range), button('next', offset + PAGE_SIZE));
+  return nav;
 }
 
-// ── Active/Inactive Donut (the only chart left after the cull) ───────────────
-
-function renderDonut(profiles) {
-  const nActive = profiles.filter(p => p.active).length;
-  new roughViz.Donut({
-    element: '#chart-donut',
-    data: {
-      labels: t('chartDonutL'),
-      values: [nActive, profiles.length - nActive],
-    },
-    title: t('chartDonut'),
-    titleFontSize: '1.2rem',
-    roughness: 2,
-    colors: ['#e94560', '#0f3460'],
-    fillStyle: 'cross-hatch',
-    fillWeight: 3,
-    stroke: 'white',
-    strokeWidth: 1,
-    font: 0,
-    interactive: true,
-    highlight: '#ff6b81',
-  });
-}
-
-// ── Table with profile pictures + clickable names ────────────────────────────
-
-window.renderTable = function (profiles) {
-  const container = document.getElementById('table-container');
-  let rows = '';
-  for (let i = 0; i < profiles.length; i++) {
-    const p = profiles[i];
-    const activeSymbol = p.active ? '●' : '○';
-    const activeLabel = `${activeSymbol} ${p.active ? t('activeYes') : t('activeNo')}`;
-    const imgTag = p.imgUrl
-      ? `<img class="table-avatar" src="${escapeAttr(p.imgUrl)}" alt="" onerror="this.style.display='none'">`
-      : '';
-    const nameHtml = p.linkUrl
-      ? `${imgTag}<a href="${escapeAttr(p.linkUrl)}" target="_blank" rel="noopener noreferrer" class="profile-link">${escapeHtml(p.name)}</a>`
-      : `${imgTag}${escapeHtml(p.name)}`;
-
-    rows += `<tr class="${p.active ? 'active-yes' : ''}" data-name="${p.name.toLowerCase()}">
-      <td>${i + 1}</td>
-      <td class="td-name">${nameHtml}</td>
-      <td>${p.rawBase.toFixed(6)}</td>
-      <td>${p.normalised.toFixed(2)}</td>
-      <td>${activeLabel}</td>
-    </tr>`;
+export function renderOptions({ rows, total, offset }) {
+  const select = byId('import-modal-select');
+  select.replaceChildren();
+  for (const p of rows) {
+    const option = element('option', `${p.name} · ${p.profileId}`);
+    option.value = p.profileId;
+    select.append(option);
   }
-  container.innerHTML = `
-    <h2>${t('tableTitle', profiles.length)}</h2>
-    <table>
-      <thead><tr>
-        <th>${t('colRank')}</th><th>${t('colName')}</th>
-        <th>${t('colRaw')}</th><th>${t('colScore')}</th><th>${t('colActive')}</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-
-  updateSearchCount(profiles.length);
-};
-
-function updateSearchCount(n) {
-  const el = document.getElementById('search-count');
-  if (el) el.textContent = t('searchCount', n);
+  select.selectedIndex = -1;
+  byId('import-modal-confirm').disabled = true;
+  byId('option-pages').replaceChildren(pager(total, offset));
 }
 
-function escapeHtml(str) {
-  const d = document.createElement('div');
-  d.textContent = str;
-  return d.innerHTML;
+export function renderContributors({ contributors, sources, offset }) {
+  const wrap = byId('contributors');
+  wrap.replaceChildren();
+  wrap.hidden = !sources;
+  byId('btn-combined').hidden = !sources;
+  if (!sources) return;
+  wrap.append(element('span', t('contributorsLabel'), 'contributors-label'));
+  for (const { id, name, count } of contributors) {
+    const chip = element('span', undefined, 'contributor-chip');
+    const label = `${name} · ${id}`;
+    const button = element('button', '×', 'chip-remove');
+    button.dataset.id = id;
+    button.setAttribute('aria-label', t('removeContributor', label));
+    chip.append(element('span', label, 'chip-name'), element('span', count, 'chip-count'), button);
+    wrap.append(chip);
+  }
+  wrap.append(pager(sources, offset));
 }
 
-function escapeAttr(str) {
-  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function summary({ top, counts, mutual }) {
+  const { yes, no, unknown } = counts;
+  const stats = element('div', undefined, 'stats-bar');
+  stats.id = 'stats-bar';
+  function tile(key, value) {
+    const stat = element('div', undefined, 'stat');
+    stat.append(element('span', t(key), 'stat-label'), element('span', value, 'stat-val'));
+    stats.append(stat);
+  }
+  tile('statTopLabel', top[1]?.rank === 1 ? t('tie') : top[0].name);
+  tile('statActiveLabel', yes + no ? `${yes} / ${yes + no}` : t('unknown'));
+  tile('statMutualLabel', mutual === null ? t('insufficient') : flagLabel(Boolean(mutual)));
+
+  const figure = element('figure');
+  figure.id = 'chart-donut';
+  const colors = ['var(--accent)', 'var(--node-inactive)', 'var(--border-sub)'];
+  const arcs = d3.pie().sort(null)([yes, no, unknown]);
+  d3.select(figure).append('svg').attr('viewBox', '-75 -75 150 150').attr('aria-hidden', true)
+    .selectAll('path').data(arcs).join('path')
+    .attr('fill', (_, i) => colors[i])
+    .attr('d', d3.arc().innerRadius(45).outerRadius(72));
+  figure.append(element('figcaption', t('chartDonut', yes, no, unknown)));
+  byId('charts').replaceChildren(stats, figure);
+}
+
+export function renderView(view) {
+  byId('graph-section').style.display = 'block';
+  byId('table-controls').style.display = 'flex';
+  byId('export-note').hidden = false;
+  byId('graph-title').textContent = t(view.top[0].origin === 'inbox' ? 'inboxTitle' : 'graphTitle');
+  byId('legend-import').hidden = !view.links.length;
+  byId('search-input').placeholder = t('searchPlaceholder');
+  renderContributors(view);
+  summary(view);
+  renderGraph(view);
+  highlightGraphNode(byId('search-input').value);
+}
+
+export function renderTable({ rows, total, offset }) {
+  const table = element('table');
+  const header = table.createTHead().insertRow();
+  for (const key of ['colRank', 'colName', 'colRaw', 'colScore', 'colActive']) header.append(element('th', t(key)));
+  const body = table.createTBody();
+  for (const p of rows) {
+    const row = body.insertRow();
+    if (p.active) row.className = 'active-yes';
+    row.dataset.id = p.profileId;
+    const name = element('td', undefined, 'td-name');
+    const url = profileURL(p.profileId);
+    const label = element(url ? 'a' : 'span', p.name, 'profile-link');
+    if (url) {
+      label.href = url;
+      label.target = '_blank';
+      label.rel = 'noopener noreferrer';
+    }
+    name.append(label, element('small', p.profileId));
+    row.append(element('td', p.rank), name, element('td', p.rawBase?.toFixed(6) ?? '—'),
+      element('td', p.normalised.toFixed(2)), element('td', flagLabel(p.active)));
+  }
+  byId('table-container').replaceChildren(element('h2', t('tableTitle', total)), table, pager(total, offset));
+  byId('search-count').textContent = t('searchCount', total);
+  highlightGraphNode(byId('search-input').value);
 }

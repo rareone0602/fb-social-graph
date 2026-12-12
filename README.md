@@ -1,58 +1,55 @@
 # FB Social Graph Visualiser
 
-Visualise how Facebook's ML ranks your friends — 100% client-side, nothing leaves your browser.
+Compare rankings from Facebook page source and CSV files in your browser. The graph shows up to 50 people. The table and the reciprocal ranking check use the full lists.
 
-**Live demo:** [rareone0602.github.io/fb-social-graph](https://rareone0602.github.io/fb-social-graph/)
+## Use
 
-## How Facebook's EdgeRank Works
+Open `index.html` from a local copy or use the [hosted page](https://rareone0602.github.io/fb-social-graph/). The checked-in app runs without an installation.
 
-EdgeRank was Facebook's original algorithm for deciding what appears in your News Feed. While Facebook has since evolved it into a more complex ML system, the core principles remain the same.
+1. In a desktop browser, view the source of your Facebook page, copy it and paste it into the app. Treat that source as private.
+2. Select **Analyse**. Search by name or ID. Use the page controls for longer lists.
+3. With permission, import a friend's CSV. Select its encoding first if it uses Big5 or Windows-1252. UTF-8 is the default. For a legacy list without a contributor ID, check the name and ID in the selection dialogue.
+4. Select **Clear** when finished. Editing the source or starting another analysis also discards the current results and imports.
 
-### The Classic EdgeRank Formula
+## What the numbers mean
 
+The app reads positive values of feature `16173` from bootstrap keyword records. For repeated IDs it keeps the largest valid observation. Scores run from 0 for the smallest observation to 100 for the largest. Equal values share a rank, as in 1, 1, 3. If all observations are equal, everyone scores 100.
+
+The flag is a local heuristic. It is set when feature `16174` exceeds half of `16173` plus 0.4. A missing measurement gives **Unknown**. The fraction counts only measured flags. If there are no usable bootstrap observations after removing the account itself, the app uses the order of unique inbox contacts. These scores describe position alone. The raw feature and flag are then unavailable.
+
+The meanings of these features are unverified. A rank cannot establish friendship, profile visits, messaging activity or how Facebook orders its feed.
+
+**Reciprocal first place** asks whether your unique first choice ranks your account first too. IDs decide the match. A different winner gives **No**. Missing evidence, tied winners, inferred identities and old projected rankings give **Insufficient evidence**. The result describes the supplied lists. The app cannot check whether a contributor omitted rows.
+
+## Privacy and sharing
+
+The hosted page requests its own static files at startup. The local copy also works offline. Parsing, searching, rendering and export make no network requests. The app reads JSON as text, ignores source image and link URLs, and builds profile links only from numeric IDs. Opening a profile visits Facebook.
+
+Only language and theme preferences use local storage. Each analysis gets a new worker. Clear terminates it, closes the dialogue and discards the current graph, pending captures and imported rankings. It cannot recall an image already handed to a share sheet or remove files or clipboard contents.
+
+- **Export my CSV** writes only your ranking.
+- **Export all rankings** also includes imported relationships, including people outside the displayed graph. Check consent before redistributing a file.
+- **Share graph** creates a PNG with visible names and links. It tries the native share sheet, the clipboard and then a download. Cancelling the share sheet ends the action.
+
+## CSV format
+
+Exports use UTF-8, CRLF record endings and CSV quoting. Names may contain commas, quotes, line breaks and surrounding spaces. The app preserves string IDs and writes measured values without display rounding. Import ID columns as text in spreadsheet software to retain leading zeros and long IDs. The `escaped-v1` marker lets the app reverse the protective apostrophe added to formula-like names and names beginning with an apostrophe.
+
+Each row records a directed pair. `Scope` distinguishes owner and imported rows. `Origin` identifies bootstrap observations, inbox positions, ordinary CSV, legacy profiles or older projected rows. `Identity` distinguishes supplied IDs from legacy name matches. Blank measurements stay blank. Scores must be finite decimals between 0 and 100. Ranks belong to each contributor. For entirely unranked lists the app uses raw values when available throughout, then scores when available throughout.
+
+Older edge lists and profile lists with an optional `# Exported-By` line are supported. Only a legacy profile without an ID can match by an unambiguous name. An unfamiliar ID stays separate, even if its name matches. The app skips duplicates, self-loops and rows from the current account. A malformed record or conflicting measurement rejects the entire file. Remove the contributor before importing a replacement ranking.
+
+## Development
+
+Use Node.js 24. The test suite uses synthetic fixtures and built-in Node modules. The Chrome check creates a temporary profile, serves only static assets on loopback and closes the server before analysis. Set `CHROME` to override the default `google-chrome` executable.
+
+```sh
+npm test
+npm run smoke
 ```
-EdgeRank = Affinity × Weight × Decay
-```
 
-| Factor | What it measures |
-|--------|-----------------|
-| **Affinity** | How close you are to the content creator. Built from one-directional signals: profile views, message frequency, photo tag interactions, and reaction patterns. If you stalk someone's profile but they never visit yours, *your* affinity toward them is high but theirs toward you is low. |
-| **Weight** | The type of interaction. Comments > Reactions > Clicks > Views. A comment signals far stronger engagement than a passive scroll-past. Different content types (photos, videos, links, text) also carry different base weights. |
-| **Decay** | How fresh the content is. A post from 5 minutes ago scores much higher than one from 5 hours ago. This is why your feed constantly reshuffles. |
+Edit the source in `js/`. To regenerate the committed `dist/app.js`, run `npm ci` and `npm run build`. The build uses esbuild only during development. It embeds the worker code so every analysis can start a fresh worker without fetching scripts. The tests check that the bundle matches its source fingerprint.
 
-### What This Tool Extracts
+[Mike Bostock's D3 7.9.0](vendor/LICENSE-D3) comes from the npm distribution. [Shantell Sans](vendor/OFL-ShantellSans.txt) is the Latin subset from phy's style kit. Both assets and licences are in `vendor/`.
 
-Modern Facebook doesn't use the simple three-factor formula anymore — it runs a deep learning model with thousands of features. But the page source still exposes two key signals from the **search typeahead** system:
-
-- **Feature 16173 (Base Affinity):** A float (~0.389–0.414) representing how strongly Facebook's model associates you with each friend. This is the raw ML output that powers autocomplete rankings when you type a name in the search bar.
-
-- **Feature 16174 (Engagement Multiplier):** Typically half of the base affinity, but friends you actively interact with receive a **+0.5 structural bonus**. This is the "Active" flag in the visualisation — it reveals who Facebook *knows* you're engaging with right now.
-
-### Why the Score Range Is So Narrow
-
-The raw values (0.389–0.414) look nearly identical, but this is by design. These are **probability-calibrated weights** — the model outputs values in a compressed range where small differences translate to large ranking changes. A difference of 0.025 between your #1 and #390 friend is enough to completely reorder your search results, feed, and chat sidebar.
-
-### The Bigger Picture
-
-These scores influence more than just search:
-
-- **News Feed ranking** — whose posts you see first
-- **Chat sidebar ordering** — who appears at the top of Messenger
-- **Birthday notifications** — which birthdays get prominent placement
-- **Friend suggestions** — who gets recommended to your contacts
-- **Ad targeting** — lookalike audiences based on your social cluster
-
-## Usage
-
-1. Go to [facebook.com](https://www.facebook.com)
-2. Press `Ctrl+U` to view page source
-3. Select all (`Ctrl+A`) and copy (`Ctrl+C`)
-4. Paste into the text area on the app and click **Analyse**
-
-## Privacy
-
-All parsing happens locally in your browser. No data is sent to any server.
-
-## Acknowledgements
-
-Thanks to Yuda and [GANSOONLEE](https://github.com/GANSOONLEE) for help with testing.
+Thanks to Yuda and [GANSOONLEE](https://github.com/GANSOONLEE) for testing.

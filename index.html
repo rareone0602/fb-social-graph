@@ -3,19 +3,14 @@
 
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="h5SaLSUdeMr-AIU2HVqEDPXGFZzYNxEpsn0pO_3c0Oo" />
   <title>FB 社交圖譜視覺化</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap"
-    rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <!-- Open Graph for Facebook link preview -->
-  <meta property="og:title" content="FB Social Graph Visualiser" />
-  <meta property="og:description" content="See how Facebook's ML ranks your friends" />
-  <meta property="og:image" content="https://rareone0602.github.io/fb-social-graph/preview.png" />
-  <meta property="og:url" content="https://rareone0602.github.io/fb-social-graph/" />
-  <meta property="og:type" content="website" />
 </head>
 
 <body>
@@ -23,19 +18,19 @@
   <!-- Controls: theme + language -->
   <div id="controls">
     <div class="toggle-pill" id="theme-toggle">
-      <button id="btn-theme-dark" onclick="applyTheme('dark')" data-i18n="btnThemeDark">Dark</button>
-      <button id="btn-theme-light" onclick="applyTheme('light')" data-i18n="btnThemeLight">Light</button>
+      <button id="btn-theme-dark" data-i18n="btnThemeDark">Dark</button>
+      <button id="btn-theme-light" data-i18n="btnThemeLight">Light</button>
     </div>
     <div class="toggle-pill" id="lang-toggle">
-      <button id="btn-en" onclick="setLang('en')">EN</button>
-      <button id="btn-zh" class="active" onclick="setLang('zh')">中文</button>
+      <button id="btn-en">EN</button>
+      <button id="btn-zh" class="active">中文</button>
     </div>
   </div>
 
   <!-- Header -->
   <header>
     <h1 data-i18n="title">FB Social Graph Visualiser</h1>
-    <p data-i18n="subtitle">See how Facebook's ML ranks your friends</p>
+    <p data-i18n="subtitle">Explore a ranking from your page source locally.</p>
   </header>
 
   <!-- Input -->
@@ -47,7 +42,7 @@
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
-        <div class="step-text" data-i18n="step1">Go to <strong>facebook.com</strong></div>
+        <div class="step-text"><span data-i18n="step1">Go to</span> <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">facebook.com</a></div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
@@ -64,12 +59,18 @@
     </div>
 
     <label class="sr-only" for="source-input" data-i18n="sourceInputLabel">Facebook page source</label>
-    <textarea id="source-input" data-i18n-placeholder="placeholder"
+    <textarea id="source-input" autocomplete="off" spellcheck="false" autocorrect="off" translate="no" data-i18n-placeholder="placeholder"
       placeholder="Paste your Facebook page source here (Ctrl+V)..."></textarea>
 
     <div class="btn-row">
       <button class="btn-primary" id="btn-analyse" disabled data-i18n="btnAnalyse">Analyse</button>
       <button class="btn-secondary" id="btn-clear" data-i18n="btnClear">Clear</button>
+      <label class="sr-only" for="csv-encoding" data-i18n="encoding">CSV encoding</label>
+      <select id="csv-encoding">
+        <option value="utf-8">UTF-8</option>
+        <option value="big5">Big5</option>
+        <option value="windows-1252">Windows-1252</option>
+      </select>
       <button class="btn-secondary" id="btn-import" data-i18n="btnImport">Import CSV</button>
     </div>
     <input type="file" id="csv-file-input" accept=".csv" hidden>
@@ -77,15 +78,14 @@
     <details class="csv-sample">
       <summary data-i18n="sampleCsvSummary">What's the file format?</summary>
       <p class="csv-sample-intro" data-i18n="sampleCsvIntro">Two example rows from this app's CSV — same format your friends will export:</p>
-<pre><code># Exported-By: 100001234567890
-Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active
-1,"Alice",100001234567890,"Bob",100009876543210,0.412847,98.40,YES
-2,"Alice",100001234567890,"Charlie",100005551234567,0.402113,73.20,NO</code></pre>
+<pre><code>Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active,Origin,Scope,Identity,Text Format
+1,"Alice",101,"Bob",102,0.4,100,YES,bootstrap,owner,id,escaped-v1
+2,"Alice",101,"Charlie",103,0.3,0,,bootstrap,owner,id,escaped-v1</code></pre>
     </details>
 
     <div class="error-msg" id="error-msg" role="alert"></div>
     <div class="privacy-note" data-i18n="privacy">
-      Your data never leaves this page. All parsing happens locally in your browser.
+      Analysis runs locally. Exports and shared images contain personal data.
     </div>
   </section>
 
@@ -94,15 +94,11 @@ Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active
     <h3 data-i18n="explainerTitle">What do these numbers mean?</h3>
     <dl>
       <dt data-i18n="scoreDt">Score (0–100)</dt>
-      <dd data-i18n="scoreDd">Facebook's ML model assigns each friend a <strong>base affinity</strong> (feature 16173)
-        reflecting how likely you are to interact with them. Normalised to 0–100 relative to your own social graph,
-        where 100 = your closest friend.</dd>
+      <dd data-i18n="scoreDd"></dd>
       <dt data-i18n="rawDt">Raw Base</dt>
-      <dd data-i18n="rawDd">The original affinity value from Facebook's payload. The range is narrow (~0.389–0.414)
-        because it's a probability-like weight, but small differences matter at scale.</dd>
+      <dd data-i18n="rawDd"></dd>
       <dt data-i18n="activeDt">Active</dt>
-      <dd data-i18n="activeDd">Detects a structural +0.5 engagement bonus in the multiplier (feature 16174). "YES" means
-        Facebook considers you actively engaging with this person — messaging, reacting, or visiting their profile.</dd>
+      <dd data-i18n="activeDd"></dd>
     </dl>
   </section>
 
@@ -118,39 +114,47 @@ Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active
         <span class="legend-dot legend-dot-hollow" aria-hidden="true"></span>
         <span data-i18n="graphLegendInact">Inactive</span>
       </span>
-      <span id="legend-import" style="display:none">
+      <span data-i18n="unknownLegend">Dashed circle · unknown</span>
+      <span id="legend-import" hidden>
         <span class="legend-dot legend-dot-imported" aria-hidden="true"></span>
         <span data-i18n="graphLegendImport">Imported edges</span>
       </span>
     </div>
     <p class="graph-hint" data-i18n="graphHint">Tap a node to open the profile · drag to pin · zoom &amp; pan to explore</p>
+    <p class="privacy-note" id="import-status" role="status" hidden></p>
     <div id="contributors" class="contributors" hidden></div>
     <div id="chart-graph"></div>
   </section>
 
-  <!-- roughViz charts -->
+  <!-- Summary and feature counts -->
   <div id="charts"></div>
 
   <!-- Search + Export -->
   <div id="table-controls">
     <label class="sr-only" for="search-input" data-i18n="searchPlaceholder">Search friends</label>
-    <input type="text" id="search-input" placeholder="Search friends..." />
+    <input type="text" id="search-input" autocomplete="off" spellcheck="false" placeholder="Search friends..." />
     <span id="search-count" aria-live="polite"></span>
-    <button class="btn-export" id="btn-export">Export CSV</button>
-    <button class="btn-share" id="btn-share" onclick="shareGraph()" data-i18n="btnShare">Share Graph</button>
+    <button class="btn-export" id="btn-export" data-i18n="btnExport">Export my CSV</button>
+    <button class="btn-export" id="btn-combined" data-i18n="btnCombined" hidden>Export all rankings</button>
+    <button class="btn-share" id="btn-share" data-i18n="btnShare">Share Graph</button>
   </div>
+
+  <p id="export-note" data-i18n="exportNote" hidden></p>
 
   <!-- Ranked table -->
   <div id="table-container"></div>
 
-  <div id="toast"></div>
+  <div id="toast" role="status"></div>
 
   <!-- Import source-friend selection dialog -->
   <dialog id="import-modal" class="modal-card" aria-labelledby="import-modal-title">
     <h3 id="import-modal-title" data-i18n="importModalTitle">Whose friend list is this?</h3>
     <p id="import-modal-desc" data-i18n="importModalDesc">Select the friend who exported this CSV.</p>
     <label class="sr-only" for="import-modal-select" data-i18n="importModalTitle">Source friend</label>
+    <label class="sr-only" for="import-filter" data-i18n="searchPlaceholder">Search friends</label>
+    <input id="import-filter" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPlaceholder">
     <select id="import-modal-select"></select>
+    <div id="option-pages"></div>
     <div class="modal-actions">
       <button class="btn-primary" id="import-modal-confirm" data-i18n="importModalConfirm">Confirm</button>
       <button class="btn-secondary" id="import-modal-cancel" data-i18n="importModalCancel">Cancel</button>
@@ -158,21 +162,12 @@ Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active
   </dialog>
 
   <footer>
-    FB Social Graph Visualiser &middot; Built with
-    <a href="https://github.com/jwilber/roughViz">roughViz</a> &amp;
-    <a href="https://d3js.org">D3.js</a>
+    <a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116" rel="noreferrer">phy</a> ·
+    <a href="vendor/LICENSE-D3">D3 by Mike Bostock</a> ·
+    <a href="vendor/OFL-ShantellSans.txt">Shantell Sans</a>
   </footer>
 
-  <!-- CDNs -->
-  <script src="https://unpkg.com/rough-viz@2.0.5"></script>
-  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-  <!-- App scripts (order matters) -->
-  <script src="js/i18n.js"></script>
-  <script src="js/parser.js"></script>
-  <script src="js/visualiser.js"></script>
-  <script src="js/graph.js"></script>
-  <script src="js/app.js"></script>
-
+  <script src="vendor/d3-7.9.0.min.js"></script>
+  <script src="dist/app.js"></script>
 </body>
-
 </html>

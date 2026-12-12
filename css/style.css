@@ -1,70 +1,63 @@
-/* Iansui 1.012 (SIL OFL 1.1) is the Chinese hand behind Gaegu. The subset covers the interface, Big5 level 1 and CJK punctuation.
-   Rarer characters fall back to Noto Sans TC. It has one weight, so the face spans the weight range and weight synthesis is off. */
-@font-face {
-  font-family: "Iansui";
-  src: url("../fonts/Iansui-subset.woff2") format("woff2");
-  font-weight: 300 800;
-  font-style: normal;
-  font-display: swap;
-  size-adjust: 85%;
-  unicode-range: U+2E80-2FDF, U+3000-303F, U+3100-312F, U+31A0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF,
-    U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Theme variables — dark default, light override
-   ═══════════════════════════════════════════════════════════ */
 :root {
-  --bg:           #0a0a1a;
-  --bg-card:      #16213e;
-  --bg-input:     #111111;
-  --border:       #0f3460;
-  --border-sub:   #1a1a2e;
-  --text:         #e2e2e2;
-  --text-muted:   #888888;
-  --text-subtle:  #555555;
-  --accent:       #e94560;
-  --accent-hover: #d63050;
-  --accent-ink:   #f2647b;
-  --accent2:      #0f3460;
-  --accent2-vis:  #533483;
-  --node-inactive:#0f3460;
+  color-scheme: light;
+  --bg:           #faf8f2;
+  --bg-card:      #fffefa;
+  --bg-input:     #ffffff;
+  --border:       #8c897f;
+  --border-sub:   #dcd8cc;
+  --text:         #2b2b2e;
+  --text-muted:   #505055;
+  --text-subtle:  #66666b;
+  --accent:       #2b2b2e;
+  --accent-hover: #111113;
+  --accent-ink:   #c73050;
+  --accent2:      #2c5d8a;
+  --accent2-vis:  #6a4c93;
+  --node-inactive:#5f7690;
+  --error:        #b3261e;
+  --on-accent:    #faf8f2;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not(.theme-dark) {
-    --bg:           #f0f2f5;
-    --bg-card:      #ffffff;
-    --bg-input:     #ffffff;
-    --border:       #dde1e7;
-    --border-sub:   #e4e6ea;
-    --text:         #1c1e21;
-    --text-muted:   #65676b;
-    --text-subtle:  #8a8d91;
-    --accent:       #e94560;
-    --accent-hover: #c73050;
-    --accent-ink:   #c73050;
-    --accent2:      #1877f2;
-    --accent2-vis:  #7c5cbf;
-    --node-inactive:#4a90d9;
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light) {
+    color-scheme: dark;
+    --bg:           #232326;
+    --bg-card:      #2c2c30;
+    --bg-input:     #1d1d20;
+    --border:       #807d75;
+    --border-sub:   #424247;
+    --text:         #f2efe6;
+    --text-muted:   #cfcbc0;
+    --text-subtle:  #aaa69d;
+    --accent:       #f2efe6;
+    --accent-hover: #ffffff;
+    --accent-ink:   #f2647b;
+    --accent2:      #8fb4d9;
+    --accent2-vis:  #b9a3dd;
+    --node-inactive:#8a9bb0;
+    --error:        #ff8a80;
+    --on-accent:    #232326;
   }
 }
 
-:root.theme-light {
-  --bg:           #f0f2f5;
-  --bg-card:      #ffffff;
-  --bg-input:     #ffffff;
-  --border:       #dde1e7;
-  --border-sub:   #e4e6ea;
-  --text:         #1c1e21;
-  --text-muted:   #65676b;
-  --text-subtle:  #8a8d91;
-  --accent:       #e94560;
-  --accent-hover: #c73050;
-  --accent-ink:   #c73050;
-  --accent2:      #1877f2;
-  --accent2-vis:  #7c5cbf;
-  --node-inactive:#4a90d9;
+:root.theme-dark {
+  color-scheme: dark;
+  --bg:           #232326;
+  --bg-card:      #2c2c30;
+  --bg-input:     #1d1d20;
+  --border:       #807d75;
+  --border-sub:   #424247;
+  --text:         #f2efe6;
+  --text-muted:   #cfcbc0;
+  --text-subtle:  #aaa69d;
+  --accent:       #f2efe6;
+  --accent-hover: #ffffff;
+  --accent-ink:   #f2647b;
+  --accent2:      #8fb4d9;
+  --accent2-vis:  #b9a3dd;
+  --node-inactive:#8a9bb0;
+  --error:        #ff8a80;
+  --on-accent:    #232326;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -73,8 +66,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
-  font-synthesis-weight: none;
+  font-family: var(--hand);
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -131,7 +123,7 @@ body {
 }
 
 .toggle-pill button {
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   font-size: 0.85rem;
   font-weight: 700;
   padding: 0.3rem 0.8rem;
@@ -231,6 +223,7 @@ textarea:focus {
 textarea::placeholder { color: var(--text-subtle); }
 
 .btn-row {
+  flex-wrap: wrap;
   display: flex;
   gap: 0.8rem;
   margin-top: 0.8rem;
@@ -238,7 +231,7 @@ textarea::placeholder { color: var(--text-subtle); }
 }
 
 button {
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   font-size: 1.2rem;
   font-weight: 700;
   padding: 0.6rem 2rem;
@@ -367,38 +360,12 @@ button {
 :lang(zh) .explainer strong { color: var(--accent-ink); }
 
 /* ═══════════════════════════════════════════════════════════
-   roughViz charts
+   Charts
    ═══════════════════════════════════════════════════════════ */
 #charts {
   max-width: 1200px;
   margin: 2rem auto;
   padding: 0 1rem;
-}
-
-.chart-row {
-  display: flex;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-}
-
-.chart-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border-sub);
-  border-radius: 12px;
-  padding: 1rem;
-  flex: 1;
-  min-width: 300px;
-  min-height: 380px;
-  overflow: hidden;
-}
-
-.chart-wide { flex: 2; min-width: 500px; min-height: 920px; }
-.chart-full { flex: 1 1 100%; min-width: 300px; }
-
-.chart-box svg text {
-  fill: var(--text) !important;
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive !important;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -503,7 +470,6 @@ button {
   font-size: 0.85rem;
   color: var(--text-subtle);
   margin: 0 0 0.6rem;
-  font-style: italic;
 }
 
 /* Contributor chip strip — surfaces the imported-edges feature */
@@ -537,13 +503,6 @@ button {
   color: var(--text);
 }
 
-.contributor-chip img {
-  width: 22px; height: 22px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--border-sub);
-}
-
 .contributor-chip .chip-count {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -569,7 +528,7 @@ button {
 
 /* Name labels on D3 nodes — halo stroke for readability on any background */
 text.node-label {
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   font-size: 9px;
   fill: var(--text);
   paint-order: stroke fill;
@@ -583,7 +542,7 @@ text.node-label {
 
 /* Share button */
 .btn-share {
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   font-size: 0.85rem;
   font-weight: 700;
   padding: 0.3rem 0.8rem;
@@ -608,7 +567,7 @@ text.node-label {
   pointer-events: none;
   z-index: 1000;
   color: var(--text);
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   box-shadow: 0 2px 8px rgba(0,0,0,0.25);
   max-width: 240px;
 }
@@ -668,7 +627,7 @@ text.node-label {
   border-radius: 8px;
   background: var(--bg-input);
   color: var(--text);
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   font-size: 1rem;
   transition: border-color 0.2s;
 }
@@ -687,7 +646,7 @@ text.node-label {
 }
 
 .btn-export {
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   font-size: 1rem;
   font-weight: 700;
   padding: 0.45rem 1.2rem;
@@ -747,14 +706,6 @@ tr.hidden { display: none; }
 
 .td-name { display: flex; align-items: center; gap: 0.5rem; }
 
-.table-avatar {
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid var(--border-sub);
-}
-
 .profile-link {
   color: var(--text);
   text-decoration: none;
@@ -793,7 +744,7 @@ footer a { color: var(--accent); }
   padding: 0.7rem 1.4rem;
   border-radius: 10px;
   font-size: 1rem;
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   box-shadow: 0 4px 16px rgba(0,0,0,0.3);
   opacity: 0;
   pointer-events: none;
@@ -845,7 +796,7 @@ dialog.modal-card select {
   border-radius: 8px;
   background: var(--bg-input);
   color: var(--text);
-  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-family: var(--hand);
   font-size: 1rem;
   margin-bottom: 1rem;
 }
@@ -877,3 +828,205 @@ dialog.modal-card select {
   .step { min-width: 140px; padding: 0.6rem 0.8rem; }
   .step-text { font-size: 0.9rem; }
 }
+
+@font-face {
+  font-family: "Shantell Sans";
+  src: url("../vendor/ShantellSans-Latin.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Iansui 1.012 (SIL OFL 1.1) is the Chinese hand. The subset covers the interface, Big5 level 1 and CJK punctuation.
+   Rarer characters fall back to Noto Sans TC. It has one weight, so bold Chinese keeps its colour, size or fill cue instead. */
+@font-face {
+  font-family: "Iansui";
+  src: url("../fonts/Iansui-subset.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 95%;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3100-312F, U+31A0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF,
+    U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+:root {
+  --hand: "Shantell Sans", "Iansui", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --informal: 50;
+}
+
+/* Text is light by default, bold means more pencil pressure, and there are no italics. */
+body {
+  font-weight: 300;
+  font-variation-settings: "INFM" var(--informal);
+  font-synthesis-style: none;
+  font-synthesis-weight: none;
+}
+
+button, input, select {
+  font-variation-settings: inherit;
+  font-synthesis-weight: inherit;
+}
+
+em, i, cite, dfn, var, address, .graph-hint {
+  font-style: normal;
+}
+
+/* Text on an ink fill uses the paper colour. */
+.toggle-pill button.active,
+.step-num,
+.btn-primary,
+.btn-share {
+  color: var(--on-accent);
+}
+
+/* Red is used only for errors. */
+.error-msg {
+  color: var(--error);
+  border-color: var(--error);
+  background: color-mix(in srgb, var(--error) 8%, var(--bg));
+}
+
+/* An element with the hidden attribute is always hidden. */
+[hidden] {
+  display: none !important;
+}
+
+/* Text inside charts uses the neatest setting. */
+#chart-graph svg text,
+#chart-donut svg text {
+  font-variation-settings: "INFM" 0;
+}
+
+/* Table pager. */
+.pager {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.pager button {
+  font-size: 1rem;
+  padding: 0.35rem 1rem;
+  background: transparent;
+  border: 2px solid var(--border);
+  color: var(--text);
+}
+
+.pager button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pager span {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Import encoding and filter fields. */
+#csv-encoding,
+#import-filter {
+  max-width: 100%;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+#import-filter::placeholder {
+  color: var(--text-subtle);
+}
+
+dialog.modal-card #import-filter {
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+/* Note shown under the table controls. */
+#export-note {
+  flex: 1 1 100%;
+  max-width: 900px;
+  margin: 0 auto 0.8rem;
+  padding: 0 1rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Donut chart. */
+#chart-donut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem auto;
+}
+
+#chart-donut svg {
+  display: block;
+  flex: none;
+  width: 150px;
+  height: 150px;
+  max-width: 100%;
+}
+
+#chart-donut svg text {
+  fill: var(--text);
+}
+
+#chart-donut figcaption {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Contributor chips have no avatars, and their IDs use tabular figures and wrap. */
+.contributor-chip {
+  max-width: 100%;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* On narrow screens the table scrolls sideways inside its container. */
+@media (max-width: 600px) {
+  #table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #table-container table {
+    min-width: 520px;
+  }
+}
+
+/* Reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .friend-node.highlight {
+    animation: none !important;
+    filter: drop-shadow(0 0 4px var(--accent));
+  }
+}
+
+.stat-val, .d3-tooltip, .td-name { overflow-wrap: anywhere; }
+.profile-link { white-space: pre-wrap; }
