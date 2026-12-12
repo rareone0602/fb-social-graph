@@ -24,6 +24,12 @@ export function source(id = owner, n = 3) {
     <script type="application/json">${JSON.stringify(payload)}</script>`;
 }
 
+export function inlineSource(id) {
+  const edges = [keyword('701', 'Self', 5), keyword('703', 'Contact', 4)];
+  return '<script>window.config = {"USER_ID":' + id + '};</script>' +
+    '<script>' + JSON.stringify({ bootstrap_keywords: { edges } }) + '</script>';
+}
+
 export const header = 'Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active\r\n';
 
 export function file(text) {

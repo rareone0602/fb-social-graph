@@ -3,13 +3,58 @@ import { decimal, identifier } from './identity.js';
 // Only read text. Creating even a detached HTML document can request resources.
 function* payloads(source) {
   if (/^\s*(?:\[|\{)/.test(source)) {
-    yield source.trimStart();
+    yield source;
     return;
   }
   const script = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi;
-  for (const [, body] of source.matchAll(script)) {
-    if (/bootstrap_keywords|XFBInboxTrayRankedContact|USER_ID/.test(body)) yield body;
+  let start = 0;
+  for (const match of source.matchAll(script)) {
+    // A copied fragment can start or end partway through an inline config.
+    if (match.index > start) yield source.slice(start, match.index);
+    yield match[1];
+    start = match.index + match[0].length;
   }
+  if (start < source.length) yield source.slice(start);
+}
+
+function unescapeUnicode(text) {
+  if (!text.includes('\\')) return text;
+  return text.replace(/\\u([\da-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+// Read every owner before JSON.parse can discard duplicate keys. Consume
+// entire string literals so a name or message cannot supply a config field.
+// Quote numeric IDs and features before parsing, avoiding both rounding and
+// a recursive JSON reviver on deeply nested data. Never execute inline JS.
+function readPayload(text, owners) {
+  const json = /^\s*[\[{]/.test(text);
+  const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|`(?:[^`\\]|\\[\s\S])*`|(?<![\w$])USER_ID\b/g;
+  const value = /\s*:\s*(?:(["'])(?<quoted>(?:[\w.-]|\\u[\da-fA-F]{4})+)\1|(?<number>-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w.$]))/y;
+  const chunks = [];
+  let start = 0;
+  for (const match of text.matchAll(tokens)) {
+    const token = match[0];
+    if (token.startsWith('/') || token.length > 2 + 6 * 'USER_ID'.length) continue;
+    const key = token === 'USER_ID' ? token : unescapeUnicode(token.slice(1, -1));
+    const isId = key === 'USER_ID' || key === 'id' || key === 'ent_id';
+    if (!isId && key !== '16173' && key !== '16174') continue;
+    value.lastIndex = match.index + token.length;
+    const literal = value.exec(text);
+    if (!literal) continue;
+    const { number, quoted } = literal.groups;
+    const validId = !number || /^\d+$/.test(number);
+    if (owners && key === 'USER_ID' && validId) {
+      const id = identifier(number ?? unescapeUnicode(quoted));
+      if (id) owners.add(id);
+    }
+    if (json && number && !/^-?0\d/.test(number)) {
+      chunks.push(text.slice(start, value.lastIndex - number.length), isId && !validId ? 'null' : '"' + number + '"');
+      start = value.lastIndex;
+    }
+  }
+  if (!json) return null;
+  if (start) chunks.push(text.slice(start));
+  try { return JSON.parse(start ? chunks.join('') : text); } catch { return null; }
 }
 
 // Walk in document order without recursion or pushing a whole large array at once.
@@ -26,25 +71,14 @@ function* objects(root) {
   }
 }
 
-// Use the original digits when a producer emits an ID as an unquoted JSON
-// integer. Older engines without reviver context reject unsafe numbers.
-function preserveId(key, value, context) {
-  if (typeof value === 'number' && (key === 'id' || key === 'ent_id' || key === 'USER_ID')) {
-    return context?.source && /^\d+$/.test(context.source) ? context.source : value;
-  }
-  return value;
-}
-
 function readKeyword(node, keywords) {
   const nav = node?.sts_info?.direct_nav_result;
   if (nav?.entity_type !== 'user') return;
   const id = identifier(nav.ent_id);
   const name = nav.title || node.keyword_text;
   if (!id || typeof name !== 'string' || !name.trim()) return;
-  let info = node.item_logging_info;
-  if (typeof info === 'string') {
-    try { info = JSON.parse(info); } catch { return; }
-  }
+  const logging = node.item_logging_info;
+  const info = typeof logging === 'string' ? readPayload(logging) : logging;
   const base = decimal(info?.features?.['16173']);
   if (base === null || base <= 0 || keywords.get(id)?.rawBase >= base) return;
   const multiplier = decimal(info.features['16174']);
@@ -101,9 +135,7 @@ export function parseFacebookSource(source) {
   const contacts = new Map();
   const owners = new Set();
   for (const payload of payloads(source)) {
-    let root;
-    const largeIds = /"(?:id|ent_id|USER_ID)"\s*:\s*\d{16}/.test(payload);
-    try { root = JSON.parse(payload, largeIds ? preserveId : undefined); } catch { continue; }
+    const root = readPayload(payload, owners);
     for (const record of objects(root)) {
       const id = identifier(record.USER_ID);
       if (id) owners.add(id);
@@ -112,10 +144,6 @@ export function parseFacebookSource(source) {
       }
       if (record.__typename === 'XFBInboxTrayRankedContact') readContact(record, contacts);
     }
-  }
-  // Some pages put the account ID in an inline JS configuration outside JSON.
-  if (!owners.size) {
-    for (const [, id] of source.matchAll(/"USER_ID"\s*:\s*"(\d+)"/g)) owners.add(id);
   }
   if (owners.size > 1) throw new Error('Multiple account IDs in source.');
   const selfId = owners.values().next().value || '';

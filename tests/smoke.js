@@ -6,9 +6,10 @@ import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { attackName, source, owner, header } from './fixtures.js';
+import { attackName, source, inlineSource, owner, header } from './fixtures.js';
 import { readCSV } from '../js/csv.js';
 
 const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml', css: 'text/css', woff2: 'font/woff2' };
@@ -32,7 +33,7 @@ const server = createServer((req, res) => {
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
-const temp = mkdtempSync(resolve('.chrome-smoke-'));
+const temp = mkdtempSync(resolve(tmpdir(), 'fb-social-graph-smoke-'));
 const browser = spawn(process.env.CHROME || 'google-chrome', [
   '--headless', '--password-store=basic', '--remote-debugging-pipe', '--no-first-run',
   '--no-default-browser-check', '--disable-background-networking', '--disable-sync', '--disable-extensions',
@@ -41,6 +42,7 @@ const browser = spawn(process.env.CHROME || 'google-chrome', [
 ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
 
 let stderr = '', serial = 0, target, worker;
+const destroyed = new Set();
 const pending = new Map();
 browser.stderr.on('data', bytes => { stderr = (stderr + bytes).slice(-1500); });
 const closed = new Promise(done => {
@@ -73,9 +75,11 @@ function event({ id, result, error, method, params }) {
     violations.push(params.exceptionDetails.exception?.description || params.exceptionDetails.text);
   } else if (method === 'Log.entryAdded' && params.entry.level === 'error') {
     violations.push(params.entry.text);
+  } else if (method === 'Target.targetDestroyed') {
+    destroyed.add(params.targetId);
   } else if (method === 'Target.attachedToTarget' && params.targetInfo.type === 'worker') {
-    worker = params.sessionId;
-    const id = worker;
+    worker = { sessionId: params.sessionId, targetId: params.targetInfo.targetId };
+    const id = worker.sessionId;
     Promise.all([send('Runtime.enable', {}, id), send('Network.enable', {}, id), send('Log.enable', {}, id)])
       .then(() => send('Runtime.runIfWaitingForDebugger', {}, id))
       .catch(err => violations.push(err.message));
@@ -116,6 +120,7 @@ async function csv(filename) {
 }
 
 try {
+  await send('Target.setDiscoverTargets', { discover: true });
   const { targetId } = (await send('Target.getTargets')).targetInfos.find(t => t.type === 'page');
   target = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId;
   for (const domain of ['Network', 'Runtime', 'Page', 'Log']) await send(domain + '.enable');
@@ -200,12 +205,24 @@ try {
   console.log('PASS ID-based reciprocal and distinct homonym links, removal, owner and combined CSV downloads');
 
   await evaluate(`
-    Object.defineProperty(navigator, 'canShare', { value: () => false });
-    Object.defineProperty(navigator, 'clipboard', { value: { write: async () => { throw new Error('denied'); } } });
+    window.effects = { share: 0, clipboard: 0, download: 0 };
+    const deny = async key => {
+      effects[key]++;
+      throw new DOMException('denied', 'NotAllowedError');
+    };
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: () => deny('share') });
+    Object.defineProperty(navigator, 'clipboard', { value: { write: () => deny('clipboard') } });
+    const clickLink = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function() {
+      effects.download++;
+      clickLink.call(this);
+    };
     click('btn-share');
   `);
   const png = await downloaded('affinity_orbit.png');
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.deepEqual(await evaluate('effects'), { share: 1, clipboard: 1, download: 1 });
   assert.equal(await evaluate("el('toast').textContent"), 'Graph download started.');
   await evaluate("click('btn-zh'); click('btn-en'); window.dispatchEvent(new Event('resize'))");
   await waitFor('started >= 6');
@@ -221,18 +238,30 @@ try {
   assert.equal(await evaluate(`!el('import-modal').open && !el('source-input').value && !el('search-input').value &&
     !el('import-modal-select').options.length && !el('contributors').childNodes.length && !el('toast').textContent &&
     !document.querySelector('svg,tbody,.d3-tooltip') && !document.body.textContent.includes('Contact 130') && !live.size`), true);
-  console.log('PASS clipboard-denied PNG download, simulation disposal, modal and resize cleanup');
+  console.log('PASS native and clipboard denial, PNG download, simulation disposal, modal and resize cleanup');
+
+  const mixed = inlineSource('"701"') + source('702');
+  await evaluate(`analyseSource(${JSON.stringify(mixed)})`);
+  await waitFor("el('error-msg').textContent.includes('Multiple account IDs')");
+  await evaluate("click('btn-export'); click('btn-combined')");
+  assert.equal(await evaluate("!document.querySelector('svg,tbody') && !el('contributors').childNodes.length"), true);
+  assert.deepEqual(await evaluate('effects'), { share: 1, clipboard: 1, download: 1 });
+  console.log('PASS mixed inline and JSON accounts rejected by the shipped worker');
 
   await evaluate(`analyseSource(${JSON.stringify(source())})`);
   await waitFor("document.querySelectorAll('tbody tr').length === 3");
+  const stalled = worker;
   await evaluate(`File.prototype.stream = function() {
     self.streamStarted = true;
     return new ReadableStream({ start() {} });
-  }; true`, worker);
+  }; true`, stalled.sessionId);
   await evaluate(`importText(${JSON.stringify(imported)})`);
-  await until(() => evaluate('self.streamStarted', worker), 'in-flight worker file stream');
+  await until(() => evaluate('self.streamStarted', stalled.sessionId), 'in-flight worker file stream');
+  assert.ok(!destroyed.has(stalled.targetId));
   await evaluate(`analyseSource(${JSON.stringify(source('888', 4))})`);
   await waitFor("document.querySelectorAll('tbody tr').length === 4");
+  assert.notEqual(worker.targetId, stalled.targetId);
+  await until(() => destroyed.has(stalled.targetId), 'termination of the stalled worker target');
   assert.equal(await evaluate("el('btn-combined').hidden && !el('contributors').childNodes.length"), true);
   await evaluate(`importText(${JSON.stringify(legacy)})`);
   await waitFor("el('import-modal').open");
@@ -243,22 +272,22 @@ try {
   `);
   await waitFor("document.querySelector('.chip-remove')?.dataset.id === '2'");
   await evaluate(`
-    window.shares = 0;
+    window.effects = { share: 0, clipboard: 0, download: 0 };
     HTMLCanvasElement.prototype.toBlob = callback => { window.releaseBlob = callback; };
-    const clickLink = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function() { shares++; };
     click('btn-share');
   `);
   await waitFor('!!window.releaseBlob');
+  const capturing = worker;
   await evaluate(`
     click('btn-clear');
     releaseBlob(new Blob(['late']));
     analyseSource(${JSON.stringify(source('777', 5))});
     click('btn-clear');
   `);
-  await sleep(200);
-  assert.equal(await evaluate("!shares && !live.size && !document.querySelector('svg,tbody') && !el('toast').textContent"), true);
-  console.log('PASS replacement during file read, legacy confirmation, Clear during capture and analysis');
+  await until(() => destroyed.has(capturing.targetId), 'termination after Clear');
+  assert.deepEqual(await evaluate('effects'), { share: 0, clipboard: 0, download: 0 });
+  assert.equal(await evaluate("!live.size && !document.querySelector('svg,tbody') && !el('toast').textContent"), true);
+  console.log('PASS stalled worker termination, legacy confirmation and no late share, clipboard or download after Clear');
 
   await evaluate(`analyseSource(${JSON.stringify(source('777', 50))})`);
   await waitFor("document.querySelectorAll('tbody tr').length === 50");
@@ -277,7 +306,7 @@ try {
   assert.equal(await evaluate("live.size"), 0);
   await evaluate(`click('btn-combined'); analyseSource(${JSON.stringify(source('478', 6))})`);
   await waitFor("document.querySelectorAll('tbody tr').length === 6");
-  assert.equal(await evaluate("shares"), 0);
+  assert.deepEqual(await evaluate('effects'), { share: 0, clipboard: 0, download: 0 });
   await evaluate(`
     HTMLAnchorElement.prototype.click = function() { this.download = 'new-account.csv'; clickLink.call(this); };
     click('btn-export');

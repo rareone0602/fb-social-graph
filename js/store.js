@@ -1,4 +1,5 @@
 import { readCSV, rowError } from './csv.js';
+import { compareDecimalText } from './identity.js';
 
 export const PAGE_SIZE = 100;
 const ORBIT_SIZE = 50;
@@ -15,22 +16,30 @@ function rankingField(entries) {
   return ranked ? 'rank' : allRaw ? 'rawBase' : allScored ? 'normalised' : null;
 }
 
+// Positive means a outranks b. A rounded tie needs the original CSV tokens.
+function compareEntries(a, b, field) {
+  if (field === 'rank') return b.rank - a.rank;
+  if (a[field] !== b[field]) return a[field] - b[field];
+  const text = field === 'rawBase' ? 'rawText' : 'scoreText';
+  return compareDecimalText(a[text], b[text]);
+}
+
 export function mutualBestFriends(selfId, profiles, rankings) {
   if (!selfId || !profiles.length || profiles[1]?.rank === 1) return null;
   const ranking = rankings.get(profiles[0].profileId);
   if (!ranking?.size) return null;
   const field = rankingField(ranking);
   if (!field) return null;
-  let best = -Infinity, winner = null;
+  let winner = null, tied = false;
   for (const e of ranking.values()) {
     if (e.inferred || e.origin === 'projected' || e[field] === null) return null;
-    const score = field === 'rank' ? -e.rank : e[field];
-    if (score > best) {
-      best = score;
+    const order = winner ? compareEntries(e, winner, field) : 1;
+    if (order > 0) {
       winner = e;
-    } else if (score === best) winner = null;
+      tied = false;
+    } else if (order === 0) tied = true;
   }
-  if (!winner || (field === 'rank' && winner.rank !== 1)) return null;
+  if (tied || (field === 'rank' && winner.rank !== 1)) return null;
   return Number(winner.toId === selfId);
 }
 
@@ -42,10 +51,10 @@ function* rankedEdges(entries) {
     yield* entries.values();
     return;
   }
-  const sorted = Array.from(entries.values()).sort((a, b) => b[field] - a[field]);
+  const sorted = Array.from(entries.values()).sort((a, b) => compareEntries(b, a, field));
   let rank;
   for (const [i, e] of sorted.entries()) {
-    if (!i || e[field] !== sorted[i - 1][field]) rank = i + 1;
+    if (!i || compareEntries(e, sorted[i - 1], field) !== 0) rank = i + 1;
     yield { ...e, rank };
   }
 }
@@ -55,16 +64,15 @@ function group(map, id) {
   return map.get(id);
 }
 
-function duplicate(existing, edge, row) {
-  if (!existing) return false;
-  for (const key of ['rank', 'rawBase', 'normalised', 'active', 'origin', 'inferred']) {
-    // Reimporting an unranked list after export can add a derived rank.
-    if (key === 'rank' && (edge.rank === null || existing.rank === null)) continue;
-    if (edge[key] !== existing[key]) {
-      throw rowError(row, 'Conflicting measurements for this pair. Remove the contributor before replacing a ranking.');
-    }
+function validateDuplicate(existing, edge, row) {
+  // A blank rank supplies no evidence. Keep any explicit rank and reject
+  // incompatible ones, even when a blank row occurs between them.
+  if ((existing.rank !== null && edge.rank !== null && existing.rank !== edge.rank) ||
+      existing.active !== edge.active || existing.origin !== edge.origin || existing.inferred !== edge.inferred ||
+      compareDecimalText(existing.rawText, edge.rawText) !== 0 ||
+      compareDecimalText(existing.scoreText, edge.scoreText) !== 0) {
+    throw rowError(row, 'Conflicting measurements for this pair. Remove the contributor before replacing a ranking.');
   }
-  return true;
 }
 
 export class GraphStore {
@@ -108,7 +116,10 @@ export class GraphStore {
         return;
       }
       const entries = group(groups, e.fromId);
-      if (duplicate(entries.get(e.toId), e, row)) {
+      const existing = entries.get(e.toId);
+      if (existing) {
+        validateDuplicate(existing, e, row);
+        existing.rank ??= e.rank;
         skipped++;
         return;
       }
@@ -133,20 +144,26 @@ export class GraphStore {
       for (const e of entries.values()) e.fromId = selectedId;
       if (entries.size) groups.set(selectedId, entries);
     }
+    // Check every conflict before filling any blanks in live rankings.
     for (const [id, entries] of groups) {
       const previous = this.rankings.get(id);
       for (const [to, e] of entries) {
-        if (duplicate(previous?.get(to), e, e.row)) {
-          entries.delete(to);
-          batch.skipped++;
-        }
+        const existing = previous?.get(to);
+        if (existing) validateDuplicate(existing, e, e.row);
       }
     }
     let added = 0;
     for (const [id, entries] of groups) {
+      const ranking = group(this.rankings, id);
       for (const [to, e] of entries) {
+        const existing = ranking.get(to);
+        if (existing) {
+          existing.rank ??= e.rank;
+          batch.skipped++;
+          continue;
+        }
         e.fromName ||= this.byId.get(id) || id;
-        group(this.rankings, id).set(to, e);
+        ranking.set(to, e);
         added++;
       }
     }

@@ -4,7 +4,7 @@ import { parseFacebookSource, normalise } from '../js/parser.js';
 import { exportCSV, readCSV } from '../js/csv.js';
 import { identifier, profileURL } from '../js/identity.js';
 import { GraphStore, PAGE_SIZE } from '../js/store.js';
-import { attackName, owner, keyword, source, header, file } from './fixtures.js';
+import { attackName, owner, keyword, source, inlineSource, header, file } from './fixtures.js';
 
 const store = (n = 3) => new GraphStore(parseFacebookSource(source(owner, n)));
 async function merge(graph, rows) {
@@ -29,6 +29,58 @@ test('P0.1 / P0.3 parse without DOM, discard remote assets, build only canonical
   }
   assert.equal(identifier(9007199254740992), '');
   assert.equal(identifier('001'), '001');
+});
+
+test('P0.2 check every inline and JSON account before returning any relationships', () => {
+  for (const inline of [inlineSource('"701"'), inlineSource('701'), inlineSource('701').replace('"USER_ID"', 'USER_ID')]) {
+    for (const mixed of [inline + source('702'), source('702') + inline]) {
+      assert.throws(() => parseFacebookSource(mixed), /Multiple account IDs/);
+    }
+    const { selfId, profiles } = parseFacebookSource(inline + source('701', 1));
+    assert.equal(selfId, '701');
+    assert.deepEqual(profiles.map(p => p.profileId), ['703', '1']);
+  }
+  assert.throws(() => parseFacebookSource(inlineSource('701') + inlineSource('702')), /Multiple account IDs/);
+  assert.throws(() => parseFacebookSource(String.raw`{"USER_ID":701,"\u0055SER_ID":"702"}`), /Multiple account IDs/);
+});
+
+test('P1.2 numeric inline owners are excluded before ranking, including unsafe integers', () => {
+  for (const id of ['701', '9007199254740993']) {
+    const result = parseFacebookSource(inlineSource('701').replaceAll('701', id));
+    assert.equal(result.selfId, id);
+    assert.equal(result.selfName, 'Self');
+    assert.deepEqual(result.profiles.map(p => [p.profileId, p.rank]), [['703', 1]]);
+  }
+});
+
+test('P0.2 / P1.2 ignore owner-like text and retain deep, escaped numeric fields', () => {
+  const contact = String.raw`{"__typename":"XFBInboxTrayRankedContact","\u0069d":9007199254740993,"name":"USER_ID:701"}`;
+  const deep = '['.repeat(6000) + contact + ']'.repeat(6000);
+  const inline = String.raw`<script>/* USER_ID:701 */ window.config = {"\u0055SER_ID":"7\u00302"};</script>`;
+  const { selfId, profiles } = parseFacebookSource(inline + '<script>' + deep + '</script>');
+  assert.equal(selfId, '702');
+  assert.deepEqual(profiles.map(p => [p.profileId, p.name]), [['9007199254740993', 'USER_ID:701']]);
+  assert.equal(parseFacebookSource(contact).selfId, '');
+  assert.throws(() => parseFacebookSource(inline + source('701')), /Multiple account IDs/);
+});
+
+test('P1.2 decode escaped JSON keys before interpreting adjacent large IDs', () => {
+  const ownerBlock = String.raw`<script>{"\u0055SER_ID":9007199254740994}</script>`;
+  const inbox = String.raw`<script>[
+    {"__typename":"XFBInboxTrayRankedContact","\u0069d":9007199254740994,"name":"Me"},
+    {"__typename":"XFBInboxTrayRankedContact","i\u0064":9007199254740992,"name":"First"},
+    {"__typename":"XFBInboxTrayRankedContact","i\u0064":9007199254740993,"name":"Second"}
+  ]</script>`;
+  const keywords = '<script>' + JSON.stringify({ bootstrap_keywords: { edges: [
+    keyword('FIRST', 'First', 2), keyword('SECOND', 'Second', 1),
+  ] } }).replaceAll('ent_id', 'ent_\\u0069d').replace('bootstrap_keywords', 'bootstrap_\\u006beywords')
+    .replace('"FIRST"', '9007199254740992').replace('"SECOND"', '9007199254740993') + '</script>';
+  for (const block of [inbox, keywords]) {
+    const result = parseFacebookSource(ownerBlock + block);
+    assert.equal(result.selfId, '9007199254740994');
+    assert.deepEqual(result.profiles.map(p => p.profileId), ['9007199254740992', '9007199254740993']);
+  }
+  assert.throws(() => parseFacebookSource(inlineSource('701') + ownerBlock), /Multiple account IDs/);
 });
 
 test('P1.5 validate before fallback, respect contact boundaries, preserve order and mark proxies unknown', () => {
@@ -100,6 +152,34 @@ test('P1.1 missing or tied winners and inferred identity are inconclusive', asyn
   assert.equal(inferred.view().mutual, null);
 });
 
+test('P1.1 duplicate pairs keep the explicit rank in either order and across imports', async () => {
+  const row = rank => `${rank},A,1,Me,${owner},,90,`;
+  for (const ranks of [[2, ''], ['', 2]]) {
+    for (const separate of [false, true]) {
+      const g = store();
+      const rows = ranks.map(row);
+      if (separate) {
+        for (const line of rows) await merge(g, line);
+      } else {
+        assert.deepEqual(await merge(g, rows.join('\n')), { added: 1, skipped: 1, separate: 0 });
+      }
+      assert.equal(g.view().mutual, null);
+      assert.equal([...g.edges(true)].at(-1).rank, 2);
+      await assert.rejects(merge(g, row(1)), /Conflicting/);
+    }
+  }
+  for (const ranks of [['', 1, 2], [2, '', 1], [1, 2, '']]) {
+    const g = store();
+    await assert.rejects(merge(g, ranks.map(row).join('\n')), /Conflicting/);
+    assert.equal(g.rankings.size, 0);
+  }
+  const g = store();
+  await merge(g, row('') + '\n,A,1,B,2,,80,');
+  await assert.rejects(merge(g, row(2) + '\n,A,1,B,2,,70,'), /Conflicting/);
+  assert.equal(g.rankings.get('1').get(owner).rank, null);
+  assert.equal(g.view().mutual, 1);
+});
+
 test('P1.2 directed ID pairs survive aliases, reject loops and do not merge homonyms', async () => {
   const g = store();
   const result = await merge(g, [
@@ -162,6 +242,57 @@ test('P1.3 / P1.4 reject malformed records atomically with logical row diagnosti
   }
   for (const input of ['Rank,Name,Name\n1,a,b', 'Rank,From Name,To Name\n1,a,b', 'Name\nA', 'Name,Score']) {
     await assert.rejects(decode(file(input)), /CSV record/);
+  }
+});
+
+test('P1.4 validate decimal bounds and integral ranks on the original CSV tokens', async () => {
+  const g = store();
+  for (const rank of ['1.00000000000000001', '0.99999999999999999', '100000000000000001e-17',
+    '9007199254740991.1', '9007199254740992']) {
+    await assert.rejects(merge(g, `${rank},A,1,B,2,,90,`), /record 2.*Invalid rank/);
+  }
+  for (const score of ['100.00000000000000001', '1.0000000000000000001e2', '-1e-400', '1e-400']) {
+    await assert.rejects(merge(g, `1,A,1,B,2,,${score},`), /record 2.*Invalid score/);
+  }
+  assert.equal(g.rankings.size, 0);
+  const rows = await decode(file(header + '10.0e-1,A,1,B,2,,+1.000e2,\n9007199254740991,A,1,C,3,,-0.0,'));
+  assert.deepEqual(rows.map(e => e.rank), [1, Number.MAX_SAFE_INTEGER]);
+  assert.equal(rows[0].normalised, 100);
+});
+
+test('P1.4 overprecise bootstrap measurements cannot disappear or produce a false tie', () => {
+  for (const nested of [false, true]) {
+    const first = keyword('1', 'First', 1);
+    const info = '{"features":{"16173":1.00000000000000001}}';
+    first.node.item_logging_info = nested ? info : 'REPLACE';
+    const json = JSON.stringify({ bootstrap_keywords: { edges: [first, keyword('2', 'Second', 1)] } })
+      .replace('"REPLACE"', info);
+    assert.throws(() => parseFacebookSource(json), /decimal precision/);
+  }
+});
+
+test('P1.4 exact CSV measurements decide reciprocity, competition ranks and duplicate conflicts', async () => {
+  for (const raw of [true, false]) {
+    const row = (id, value) => `,A,1,Name,${id},${raw ? value + ',50' : ',' + value},`;
+    const higher = '50.000000000000000012';
+    const lower = '50.000000000000000011';
+    for (const [a, b, mutual] of [[higher, lower, 1], [lower, higher, 0], [higher, '50000000000000000012e-18', null]]) {
+      const g = store();
+      await merge(g, [row(owner, a), row('2', b)].join('\n'));
+      assert.equal(g.view().mutual, mutual);
+      const csv = exportCSV(g.edges(true));
+      const imported = (await decode(csv)).slice(3);
+      assert.deepEqual(imported.map(e => e.rank), [1, mutual === null ? 1 : 2]);
+      assert.equal(imported[0].toId, mutual === 0 ? '2' : owner);
+      const next = store();
+      next.commit(await next.stage(csv, 'utf-8'));
+      assert.equal(next.view().mutual, mutual);
+    }
+    const g = store();
+    await merge(g, row(owner, higher));
+    assert.equal((await merge(g, row(owner, '50000000000000000012e-18'))).skipped, 1);
+    await assert.rejects(merge(g, row(owner, lower)), /Conflicting/);
+    await assert.rejects(merge(store(), [row(owner, lower), row(owner, higher)].join('\n')), /Conflicting/);
   }
 });
 

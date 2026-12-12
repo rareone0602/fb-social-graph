@@ -107,7 +107,7 @@ function schema(header, line) {
     const number = key => {
       const s = get(key);
       if (s === '') return null;
-      const n = decimal(s);
+      const n = decimal(s, key);
       if (n === null) fail(key);
       return n;
     };
@@ -122,9 +122,7 @@ function schema(header, line) {
     };
     const rawBase = number('raw base');
     const rank = number('rank');
-    if (rank !== null && (!Number.isSafeInteger(rank) || rank < 1)) fail('rank');
     const normalised = number('score');
-    if (normalised !== null && (normalised < 0 || normalised > 100)) fail('score');
     const flag = get('active').toUpperCase();
     if (!['YES', 'NO', 'UNKNOWN', ''].includes(flag)) fail('active');
     const origin = get('origin') || (legacy ? 'legacy' : 'csv');
@@ -142,7 +140,7 @@ function schema(header, line) {
       fromId, fromName: legacy ? '' : name('from name'),
       toId, toName: name(legacy ? 'name' : 'to name'),
       rank: projected ? null : rank, rawBase, normalised, origin: projected ? 'projected' : origin,
-      // Keep validated decimal spellings for lossless re-export past binary64 precision.
+      // Keep validated tokens for exact ranking, deduplication and re-export.
       rawText: get('raw base'), scoreText: get('score'),
       active: flag === 'YES' ? true : flag === 'NO' ? false : null,
       inferred: !toId || get('identity') === 'name',

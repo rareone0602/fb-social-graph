@@ -15,6 +15,8 @@ Open `index.html` from a local copy or use the [hosted page](https://rareone0602
 
 The app reads positive values of feature `16173` from bootstrap keyword records. For repeated IDs it keeps the largest valid observation. Scores run from 0 for the smallest observation to 100 for the largest. Equal values share a rank, as in 1, 1, 3. If all observations are equal, everyone scores 100.
 
+Analysis stops if a paste identifies more than one account across inline configuration and JSON blocks. It also stops if a bootstrap measurement would change when converted to a browser number and back to decimal.
+
 The flag is a local heuristic. It is set when feature `16174` exceeds half of `16173` plus 0.4. A missing measurement gives **Unknown**. The fraction counts only measured flags. If there are no usable bootstrap observations after removing the account itself, the app uses the order of unique inbox contacts. These scores describe position alone. The raw feature and flag are then unavailable.
 
 The meanings of these features are unverified. A rank cannot establish friendship, profile visits, messaging activity or how Facebook orders its feed.
@@ -37,18 +39,21 @@ Exports use UTF-8, CRLF record endings and CSV quoting. Names may contain commas
 
 Each row records a directed pair. `Scope` distinguishes owner and imported rows. `Origin` identifies bootstrap observations, inbox positions, ordinary CSV, legacy profiles or older projected rows. `Identity` distinguishes supplied IDs from legacy name matches. Blank measurements stay blank. Scores must be finite decimals between 0 and 100. Ranks belong to each contributor. For entirely unranked lists the app uses raw values when available throughout, then scores when available throughout.
 
-Older edge lists and profile lists with an optional `# Exported-By` line are supported. Only a legacy profile without an ID can match by an unambiguous name. An unfamiliar ID stays separate, even if its name matches. The app skips duplicates, self-loops and rows from the current account. A malformed record or conflicting measurement rejects the entire file. Remove the contributor before importing a replacement ranking.
+The app compares the original decimal values when ranking CSV rows and checking for conflicts. A rank must be a positive integer no greater than 9,007,199,254,740,991. If duplicate rows differ only by a blank rank, the explicit rank wins in either order. Conflicting explicit ranks, conflicting measurements and malformed records reject the entire file.
+
+Older edge lists and profile lists with an optional `# Exported-By` line are supported. Only a legacy profile without an ID can match by an unambiguous name. An unfamiliar ID stays separate, even if its name matches. The app skips duplicates, self-loops and rows from the current account. Remove the contributor before importing a replacement ranking.
 
 ## Development
 
-Use Node.js 24. The test suite uses synthetic fixtures and built-in Node modules. The Chrome check creates a temporary profile, serves only static assets on loopback and closes the server before analysis. Set `CHROME` to override the default `google-chrome` executable.
+Use Node.js 24. The test suite uses synthetic fixtures. The Chrome check stores its profile and downloads in the system temporary directory, serves only static assets on loopback and closes the server before analysis. Set `CHROME` to override the default `google-chrome` executable.
 
 ```sh
+npm ci
 npm test
 npm run smoke
 ```
 
-Edit the source in `js/`. To regenerate the committed `dist/app.js`, run `npm ci` and `npm run build`. The build uses esbuild only during development. It embeds the worker code so every analysis can start a fresh worker without fetching scripts. The tests check that the bundle matches its source fingerprint.
+Edit the source in `js/`. To regenerate the committed `dist/app.js`, run `npm run build`. The build uses esbuild only during development. It embeds the worker code so every analysis can start a fresh worker without fetching scripts. The tests rebuild in memory and compare every byte with the shipped bundle.
 
 [Mike Bostock's D3 7.9.0](vendor/LICENSE-D3) comes from the npm distribution. [Shantell Sans](vendor/OFL-ShantellSans.txt) is the Latin subset from phy's style kit. Both assets and licences are in `vendor/`.
 
