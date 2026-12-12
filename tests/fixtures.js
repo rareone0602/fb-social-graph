@@ -33,6 +33,19 @@ export function inlineSource(id) {
 }
 
 export const inlineConfigs = [
+  ['a Facebook-style bootstrap', String.raw`
+    (function (global) {
+      const paths = ["/home", "/help"], route = /^\/home\b/;
+      function lookup(key) {
+        const {path, index = 0} = global.routes[key];
+        return route.test(path) ? paths[index].slice(1) : null;
+      }
+      global.lookup = lookup;
+      requireLazy(["CurrentUserInitialData"], function (data) {
+        global.current = data.USER_ID;
+      });
+      global.config = {USER_ID: "701", locale: global.locale, routes: paths};
+    })(window);`],
   ['a regex literal', String.raw`const re = /https?:\/\//; window.config={USER_ID: /* viewer */ 701};`],
   ['a Unicode identifier escape', String.raw`window.config={\u0055SER_ID:701};`],
   ['a Unicode code point escape', String.raw`window.config={\u{55}SER_ID:701};`],
@@ -45,13 +58,40 @@ export const inlineConfigs = [
   ['a concatenated property key', 'window.config = {["USER_" + "ID"]: 701};'],
   ['a concatenated member key', 'window.config["USER_" + "ID"] = 701;'],
   ['a template property key', 'window.config = {[`USER_ID`]: 701};'],
-  ['a template member key and value', 'window.config[`USER_${"I" + "D"}`] = `70${1}`;'],
+  ['a literal template member key and value', 'window.config[`USER_` + `ID`] = `701`;'],
+  ['literal integer addition', 'window.config = {USER_ID: 700 + 1};'],
+  ['a literal account ID', 'window.config.ACCOUNT_ID = "701";'],
   ['Object.defineProperty', 'Object.defineProperty(window.config, "USER_ID", {value: 701});'],
+  ['a qualified descriptor', 'window.Object.defineProperty(config, "ACCOUNT_ID", {value: 700n + 1n});'],
+  ['a qualified Reflect write', 'globalThis["Reflect"].set(config, "USER_" + "ID", "701");'],
   ['a computed descriptor', 'Object["define" + "Property"](window.config, "USER_" + "ID", {["val" + "ue"]: "70" + 1});'],
-  ['Object.assign sources', 'Object.assign(window.config, {other: 710}, {[`USER_${"ID"}`]: "7" + "01"});'],
+  ['Object.assign sources', 'Object.assign(window.config, {other: 710}, {[`USER_` + "ID"]: "7" + "01"});'],
   ['a merged descriptor', 'Object.defineProperty(config, `USER_ID`, Object.assign({}, {value:701}));'],
+];
+
+// Every case must stop analysis even if a neighbouring script supplies a
+// plausible owner. In particular, the outer id is never evidence for a write.
+export const ambiguousConfigs = [
+  ['closure shadowing', 'const id = 702; { const put = () => window.config.USER_ID = id; const id = 701; put(); }'],
+  ['an unresolved local in a closure', 'const id = 702; { const put = () => config.USER_ID = id; const id = getViewer(); put(); }'],
+  ['function-scoped var', 'const id = 702; function put() { if (true) { var id = 701; } config.USER_ID = id; } put();'],
+  ['an object binding', 'const {USER_ID} = data;'],
+  ['a renamed owner binding', 'const {USER_ID: viewer} = data;'],
+  ['a nested object assignment', '({data: {id: config.USER_ID}} = input);'],
+  ['an array declaration', 'const [USER_ID] = [701];'],
+  ['an array assignment', '[config["USER_" + "ID"]] = [701];'],
+  ['a post-increment', 'config.USER_ID = 700; config.USER_ID++;'],
+  ['a pre-decrement', 'const config = {USER_ID:702}; --config["USER_ID"];'],
+  ['an identifier update', 'let ACCOUNT_ID = 702; ACCOUNT_ID--;'],
   ['a named constant key', 'const key = "USER_" + "ID"; config[key] = 701;'],
   ['scoped template constants', 'const suffix = "OTHER"; { const suffix = "ID", id = "701"; config = {[`USER_${suffix}`]: id}; }'],
+  ['an interpolated key', 'window.config[`USER_${"I" + "D"}`] = 701;'],
+  ['an interpolated value', 'window.config.USER_ID = `70${1}`;'],
+  ['a computed object key', 'window.config = {[getKey()]: 701};'],
+  ['a computed descriptor key', 'Object.defineProperty(config, key, {value:701});'],
+  ['a qualified descriptor with a dynamic value', 'window.Object.defineProperty(config, "USER_ID", {value:id});'],
+  ['a variable descriptor value', 'const id = 701; Object.defineProperty(config, "USER_ID", {value:id});'],
+  ['a chained owner write', 'USER_ID = config.USER_ID = 701;'],
 ];
 
 export const header = 'Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active\r\n';

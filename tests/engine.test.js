@@ -44,6 +44,73 @@ test('P0.2 check every inline and JSON account before returning any relationship
   assert.throws(() => parseFacebookSource(String.raw`{"USER_ID":701,"\u0055SER_ID":"702"}`), /Multiple account IDs/);
 });
 
+test('P0.2 inline and JSON owner keys agree, including escaped keys and overwritten values', () => {
+  const exact = String.raw`<script>{"\u0041CCOUNT_ID":9007199254740993}</script>`;
+  const same = '<script>config.USER_ID = "9007199254740993"</script>';
+  assert.equal(parseFacebookSource(exact + same).selfId, '9007199254740993');
+  assert.throws(() => parseFacebookSource(exact + inlineSource('9007199254740992')), /Multiple account IDs/);
+  assert.throws(() => parseFacebookSource('{"ACCOUNT_ID":701,"ACCOUNT_ID":702}'), /Multiple account IDs/);
+  assert.throws(() => parseFacebookSource('<script>USER_ID = 70 + 1; ACCOUNT_ID = 701;</script>'), /Multiple account IDs/);
+  for (const key of ['ACCOUNT_ID', 'USER_ID']) {
+    for (const value of ['null', 'true', '{}', '[701]']) {
+      const invalid = `{"${key}":${value},"${key}":702}`;
+      assert.throws(() => parseFacebookSource(invalid), /Cannot verify an account ID/);
+    }
+  }
+  assert.equal(parseFacebookSource('{"id":701,"ent_id":702,"name":"ACCOUNT_ID"}').selfId, '');
+});
+
+test('P0.2 reject non-literal owner writes and bindings at any pattern depth', () => {
+  for (const key of ['USER_ID', 'ACCOUNT_ID']) {
+    for (const script of [
+      'const id = 701; config.KEY = id;',
+      'const id = "701"; config = {KEY: "7" + id};',
+      'config = {KEY};',
+      'const KEY = getViewer();',
+      'let KEY;',
+      'const {user: [KEY = 701]} = source;',
+      '({user: {...config.KEY}} = data);',
+      '[, ...KEY] = values;',
+      'function put({["KEY"]: alias}) {}',
+      'function put(KEY = 701) {}',
+      'const put = KEY => KEY;',
+      'try {} catch (KEY) {}',
+      'for (config.KEY of users) {}',
+      'for (let KEY in users) {}',
+      'for (var KEY = 702 in {701:true}) {}',
+      'class Config { static KEY = id; }',
+      'class Config { get KEY() { return 701; } }',
+      'delete config?.KEY;',
+      'Reflect.set(config, "KEY", id);',
+      'Object.defineProperty(config, "KEY", {value: 701, [name]: 702});',
+      'Object.defineProperty(config, "KEY", {value: 701, get: read});',
+      'config.KEY = 0701;',
+      'config.KEY = 9007199254740991 + 1;',
+      'config.KEY = "90" + 9007199254740993;',
+      'config.KEY = 700n + 1;',
+      'config.KEY = (log(), 701);',
+    ]) {
+      const text = '<script>' + script.replaceAll('KEY', key) + '</script>';
+      assert.throws(() => parseFacebookSource(text), /Cannot verify an account ID/, text);
+    }
+    const imported = `<script type="module">import { id as ${key} } from "config";</script>`;
+    assert.throws(() => parseFacebookSource(imported), /Cannot verify an account ID/);
+  }
+});
+
+test('P0.2 a computed write key must be literal even in a nested target or descriptor', () => {
+  for (const script of [
+    'other[key] = 701;', 'other[getKey()]++;', 'delete config[key];',
+    '({[key]: name} = data);', '[config[key]] = data;',
+    'Object.assign(config, {[key]: 701});', 'Object.defineProperty(config, ...args);',
+    'Reflect.defineProperty(config, key, {value:701});', 'Reflect.set(config, key, 701);',
+    'window.Object.defineProperty(config, key, {value:701});',
+    'globalThis.Reflect.set(config, "ACCOUNT_ID", id);',
+  ]) {
+    assert.throws(() => parseFacebookSource('<script>' + script + '</script>'), /Cannot verify an account ID/, script);
+  }
+});
+
 test('P1.2 numeric inline owners are excluded before ranking, including unsafe integers', () => {
   for (const id of ['701', '9007199254740993']) {
     const result = parseFacebookSource(inlineSource('701').replaceAll('701', id));

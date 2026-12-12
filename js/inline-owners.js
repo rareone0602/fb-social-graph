@@ -1,153 +1,190 @@
 import { parse as parseScript } from '../vendor/acorn-8.17.0.mjs';
-import { identifier } from './identity.js';
+import { identifier, isOwnerKey } from './identity.js';
 
-// Keep decimal digits separate from strings so numeric addition cannot
-// become concatenation. Never coerce an unresolved expression to text.
-function staticValue(node, scope) {
-  if (node?.type === 'Identifier') return scope[node.name];
+function unverifiable() {
+  throw new Error('Cannot verify an account ID in an inline script.');
+}
+
+const decimalInteger = /^(?:0|[1-9][\d_]*)n?$/;
+
+// Never follow a binding, even a const. Only exact primitives can take part
+// in a + expression, since even concatenation would stringify a rounded ID.
+function literal(node) {
   if (node?.type === 'Literal') {
     if (typeof node.value === 'string') return node.value;
-    if (/^\d[\d_]*n?$/.test(node.raw)) return { digits: node.raw.replace(/_|n$/g, '') };
-  } else if (node?.type === 'AssignmentExpression' && node.operator === '=') {
-    return staticValue(node.right, scope);
+    if (decimalInteger.test(node.raw) &&
+        (typeof node.value === 'bigint' || Number.isSafeInteger(node.value))) return node.value;
+  } else if (node?.type === 'TemplateLiteral' && !node.expressions.length) {
+    return node.quasis[0].value.cooked;
   } else if (node?.type === 'BinaryExpression' && node.operator === '+') {
-    const left = staticValue(node.left, scope);
-    const right = staticValue(node.right, scope);
+    const left = literal(node.left);
+    const right = literal(node.right);
     if (left === undefined || right === undefined) return;
-    if (typeof left === 'string' || typeof right === 'string') {
-      return (left.digits ?? left) + (right.digits ?? right);
+    if (typeof left === 'string' || typeof right === 'string') return left + right;
+    if (typeof left === typeof right) {
+      const sum = left + right;
+      if (typeof sum === 'bigint' || Number.isSafeInteger(sum)) return sum;
     }
-  } else if (node?.type === 'TemplateLiteral') {
-    let text = node.quasis[0].value.cooked;
-    for (const [i, expression] of node.expressions.entries()) {
-      const value = staticValue(expression, scope);
-      if (value === undefined) return;
-      text += (value.digits ?? value) + node.quasis[i + 1].value.cooked;
-    }
-    return text;
   }
 }
 
-function propertyName(node, scope) {
+function literalText(node) {
+  // A standalone decimal token supplies its original digits at any precision.
+  if (node?.type === 'Literal' && decimalInteger.test(node.raw)) return node.raw.replace(/_|n$/g, '');
+  const value = literal(node);
+  if (value !== undefined) return String(value);
+}
+
+// Bare property names are syntax, not variable references.
+function propertyName(node) {
   const key = node.property ?? node.key;
-  return !node.computed && key.type === 'Identifier' ? key.name : staticValue(key, scope);
+  return !node.computed && key.name !== undefined ? key.name : literalText(key);
 }
 
-function targetName(node, scope) {
-  if (node.type === 'Identifier') return node.name;
-  if (node.type === 'MemberExpression') return propertyName(node, scope);
+// An unresolved write key could hide an owner. Ordinary reads are allowed.
+function writeKey(node) {
+  return propertyName(node) ?? unverifiable();
 }
 
-function objectCall(node, name, scope) {
-  return node?.type === 'CallExpression' && node.callee.type === 'MemberExpression' &&
-    node.callee.object.type === 'Identifier' && node.callee.object.name === 'Object' &&
-    targetName(node.callee, scope) === name;
+function ownerTarget(node) {
+  if (node?.type === 'ChainExpression') node = node.expression;
+  // A for-in loop writes to its declaration even if a legacy var has an initializer.
+  if (node?.type === 'VariableDeclaration') return node.declarations.some(decl => ownerTarget(decl.id));
+  if (node?.type === 'Identifier') return isOwnerKey(node.name);
+  if (node?.type === 'MemberExpression') return isOwnerKey(writeKey(node));
+  return false;
 }
 
-function* propertyValues(object, name, scope) {
-  if (object?.type === 'ObjectExpression') {
-    for (const property of object.properties) {
-      if (property.type === 'Property' && propertyName(property, scope) === name) {
-        yield property.value;
-      } else if (name === 'value' && property.type === 'SpreadElement') {
-        yield* propertyValues(property.argument, name, scope);
+function builtinMethod(node) {
+  if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression') return;
+  const { object } = node.callee;
+  const name = object.type === 'MemberExpression' ? propertyName(object) : object.name;
+  if (name === 'Object' || name === 'Reflect') return name + '.' + writeKey(node.callee);
+}
+
+function* descriptorValues(node) {
+  if (node?.type === 'ObjectExpression') {
+    for (const property of node.properties) {
+      if (property.type === 'SpreadElement') {
+        yield* descriptorValues(property.argument);
+      } else {
+        const key = writeKey(property);
+        if (key === 'get' || key === 'set') unverifiable();
+        if (key === 'value') yield property.value;
       }
     }
-  } else if (objectCall(object, 'assign', scope)) {
-    // An Object.defineProperty descriptor may itself be assembled from
-    // several source objects. Keep all evidence, including overwritten IDs.
-    for (const argument of object.arguments) yield* propertyValues(argument, name, scope);
-  } else {
-    throw new Error('Cannot verify an account ID descriptor.');
-  }
+  } else if (builtinMethod(node) === 'Object.assign') {
+    // Keep all evidence, including overwritten IDs.
+    for (const argument of node.arguments) yield* descriptorValues(argument);
+  } else unverifiable();
 }
 
-// A parameter or destructured binding hides any outer constant of that name.
-function shadow(pattern, scope) {
-  if (!pattern) return;
-  switch (pattern.type) {
-    case 'Identifier': scope[pattern.name] = undefined; break;
-    case 'AssignmentPattern': shadow(pattern.left, scope); break;
-    case 'RestElement': shadow(pattern.argument, scope); break;
-    case 'ArrayPattern': for (const item of pattern.elements) shadow(item, scope); break;
-    case 'ObjectPattern': for (const p of pattern.properties) shadow(p.value ?? p, scope); break;
-  }
-}
-
-const blocks = new Set(['BlockStatement', 'StaticBlock', 'CatchClause', 'ForStatement',
-  'ForInStatement', 'ForOfStatement', 'SwitchStatement']);
-
-// Keep bindings local to this script. Walk the syntax tree iteratively and
-// remember only immutable primitive values, never objects or function results.
-function* scopedNodes(program) {
-  const stack = [{ children: [program].values(), scope: Object.create(null) }];
+function* nodes(program) {
+  const stack = [[program].values()];
   while (stack.length) {
-    const frame = stack.at(-1);
-    const { done, value: node } = frame.children.next();
-    if (done) {
-      stack.pop();
-      continue;
+    const { done, value } = stack.at(-1).next();
+    if (done) stack.pop();
+    else if (Array.isArray(value)) stack.push(value.values());
+    else if (value?.type) {
+      yield value;
+      stack.push(Object.values(value).values());
     }
-    let scope = frame.scope;
-    if (Array.isArray(node)) {
-      stack.push({ children: node.values(), scope });
-      continue;
-    }
-    if (!node?.type) continue;
-    if (blocks.has(node.type) || node.params) {
-      scope = Object.create(scope);
-      if (node.params) {
-        shadow(node.id, scope);
-        for (const param of node.params) shadow(param, scope);
-      }
-      if (node.type === 'CatchClause') shadow(node.param, scope);
-    }
-    if (node.type === 'VariableDeclaration') {
-      for (const { id, init } of node.declarations) {
-        shadow(id, scope);
-        if (node.kind === 'const' && id.type === 'Identifier') {
-          const value = staticValue(init, scope);
-          // Avoid exponential expansion through repeated constant concatenation.
-          if (typeof value !== 'string' || value.length <= program.end) scope[id.name] = value;
-        }
-      }
-    }
-    yield { node, scope };
-    stack.push({ children: Object.values(node).values(), scope });
   }
 }
 
-// Parse the entire script without executing it. Acorn resolves identifier and
-// string escapes and knows when a slash starts a regex, division or a comment.
+// Acorn handles identifier escapes, strings, comments and regexes without
+// executing the paste. Parser diagnostics can contain private source fragments.
 export function readInlineOwners(text, sourceType, owners) {
   let program;
   try { program = parseScript(text, { ecmaVersion: 'latest', sourceType }); }
-  catch {
-    // Parser diagnostics can contain private source fragments.
-    throw new Error('Cannot verify account IDs in an invalid inline script.');
-  }
-  function addOwner(expression, scope) {
-    const value = staticValue(expression, scope);
-    const id = identifier(value?.digits ?? value);
-    if (!id) throw new Error('Cannot verify an account ID in an inline script.');
+  catch { throw new Error('Cannot verify account IDs in an invalid inline script.'); }
+
+  function addOwner(expression) {
+    const id = identifier(literalText(expression));
+    if (!id) unverifiable();
     owners.add(id);
   }
-  for (const { node, scope } of scopedNodes(program)) {
-    if (node.type === 'ObjectExpression') {
-      // Includes each source passed to Object.assign, but excludes destructuring.
-      for (const value of propertyValues(node, 'USER_ID', scope)) addOwner(value, scope);
-    } else if (node.type === 'AssignmentExpression' && targetName(node.left, scope) === 'USER_ID') {
-      if (node.operator !== '=') throw new Error('Cannot verify a compound account ID assignment.');
-      addOwner(node.right, scope);
-    } else if (node.type === 'VariableDeclarator' && node.init && targetName(node.id, scope) === 'USER_ID') {
-      addOwner(node.init, scope);
-    } else if (objectCall(node, 'defineProperty', scope) && staticValue(node.arguments[1], scope) === 'USER_ID') {
-      const values = [...propertyValues(node.arguments[2], 'value', scope)];
-      if (!values.length) throw new Error('Cannot verify an account ID descriptor.');
-      for (const value of values) addOwner(value, scope);
-    } else if (node.type === 'LabeledStatement' && node.label.name === 'USER_ID') {
-      // A standalone {USER_ID:701} parses as a block containing a label.
-      addOwner(node.body.expression ?? node.body, scope);
+
+  for (const node of nodes(program)) {
+    switch (node.type) {
+      case 'ObjectExpression':
+        // Also visits object literals passed to Object.assign.
+        for (const property of node.properties) {
+          if (property.type === 'Property' && isOwnerKey(writeKey(property))) addOwner(property.value);
+        }
+        break;
+      case 'PropertyDefinition':
+      case 'MethodDefinition':
+        if (isOwnerKey(writeKey(node))) addOwner(node.value);
+        break;
+      case 'AssignmentExpression':
+        if (ownerTarget(node.left)) {
+          if (node.operator !== '=') unverifiable();
+          addOwner(node.right);
+        }
+        break;
+      case 'VariableDeclarator':
+        if (ownerTarget(node.id)) addOwner(node.init);
+        break;
+      case 'LabeledStatement':
+        // A standalone {USER_ID:701} parses as a block containing a label.
+        if (isOwnerKey(node.label.name)) addOwner(node.body.expression);
+        break;
+      case 'CallExpression': {
+        const method = builtinMethod(node);
+        const define = method === 'Reflect.defineProperty' || method === 'Object.defineProperty';
+        if (!define && method !== 'Reflect.set' && method !== 'Reflect.deleteProperty') break;
+        const [, key, value] = node.arguments;
+        if (node.arguments.some(arg => arg.type === 'SpreadElement')) unverifiable();
+        if (!isOwnerKey(literalText(key) ?? unverifiable())) break;
+        if (method === 'Reflect.deleteProperty') unverifiable();
+        if (define) {
+          const values = [...descriptorValues(value)];
+          if (!values.length) unverifiable();
+          for (const expression of values) addOwner(expression);
+        } else addOwner(value);
+        break;
+      }
+      // Patterns are visited at every depth. Check both the property being
+      // unpacked and its destination, including aliases, defaults and rest.
+      case 'ObjectPattern':
+        for (const property of node.properties) {
+          if (property.type === 'Property' &&
+              (isOwnerKey(writeKey(property)) || ownerTarget(property.value))) unverifiable();
+        }
+        break;
+      case 'ArrayPattern':
+        if (node.elements.some(ownerTarget)) unverifiable();
+        break;
+      case 'RestElement':
+      case 'UpdateExpression':
+        if (ownerTarget(node.argument)) unverifiable();
+        break;
+      case 'UnaryExpression':
+        if (node.operator === 'delete' && ownerTarget(node.argument)) unverifiable();
+        break;
+      case 'AssignmentPattern':
+      case 'ForInStatement':
+      case 'ForOfStatement':
+        if (ownerTarget(node.left)) unverifiable();
+        break;
+      case 'CatchClause':
+        if (ownerTarget(node.param)) unverifiable();
+        break;
+      case 'FunctionDeclaration':
+      case 'FunctionExpression':
+      case 'ArrowFunctionExpression':
+        if (node.params.some(ownerTarget) || ownerTarget(node.id)) unverifiable();
+        break;
+      case 'ClassDeclaration':
+      case 'ClassExpression':
+        if (ownerTarget(node.id)) unverifiable();
+        break;
+      case 'ImportSpecifier':
+      case 'ImportDefaultSpecifier':
+      case 'ImportNamespaceSpecifier':
+        if (ownerTarget(node.local)) unverifiable();
+        break;
     }
   }
 }

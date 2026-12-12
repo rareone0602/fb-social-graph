@@ -15,7 +15,9 @@ Open `index.html` from a local copy or use the [hosted page](https://rareone0602
 
 The app reads positive values of feature `16173` from bootstrap keyword records. For repeated IDs it keeps the largest valid observation. Scores run from 0 for the smallest observation to 100 for the largest. Equal values share a rank, as in 1, 1, 3. If all observations are equal, everyone scores 100.
 
-Analysis stops if a paste identifies more than one account across inline configuration and JSON blocks. The app parses JavaScript without running it. It checks `USER_ID` declarations, assignments, object literals, `Object.assign` sources and `Object.defineProperty` descriptors. It can read static strings built from literals, local constants, concatenation and templates. Incomplete scripts, invalid scripts and recognized owner fields with unresolved values stop analysis. A bootstrap measurement must also survive conversion to a browser number and back to decimal.
+The app checks `USER_ID` and `ACCOUNT_ID` across JSON blocks and inline scripts. Analysis stops if the IDs disagree. A bootstrap measurement must also survive conversion to a browser number and back to decimal.
+
+The app parses inline JavaScript without running it. Owner keys and values can use literal strings, decimal integers, templates without substitutions and `+` on those literals for concatenation or exact integer addition. The parser never looks up variables, including local constants. Invalid scripts, owner values supplied by variables or function calls, destructured owners and updates such as `USER_ID++` stop analysis. A computed write such as `config[key] = value` also stops analysis because it could hide an owner field. Ordinary reads such as `config[key]` are allowed.
 
 The flag is a local heuristic. It is set when feature `16174` exceeds half of `16173` plus 0.4. A missing measurement gives **Unknown**. The fraction counts only measured flags. If there are no usable bootstrap observations after removing the account itself, the app uses the order of unique inbox contacts. These scores describe position alone. The raw feature and flag are then unavailable.
 

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { Worker } from 'node:worker_threads';
 import { readCSV } from '../js/csv.js';
-import { contactsBlock, inlineConfigs, inlineSource, keyword, source } from './fixtures.js';
+import { ambiguousConfigs, contactsBlock, inlineConfigs, inlineSource, keyword, source } from './fixtures.js';
 
 // Use the exact worker Blob shipped in dist, including esbuild's string
 // escaping. Only the browser message port needs a Node adapter.
@@ -75,10 +75,29 @@ for (const [name, script] of inlineConfigs) {
   });
 }
 
+const inbox = ids => '<script>' + JSON.stringify(ids.map(id => ({
+  __typename: 'XFBInboxTrayRankedContact', id, name: 'Contact ' + id,
+}))) + '</script>';
+
+for (const [name, script] of ambiguousConfigs) {
+  test('shipped worker rejects ' + name + ' before attributing contacts', async () => {
+    const config = '<script>' + script + '</script>';
+    for (const [contacts, other] of [
+      [contactsBlock, source('702', 1)],
+      [inbox(['701', '703']), '<script>{"USER_ID":"702"}</script>' + inbox(['704'])],
+    ]) {
+      const first = config + contacts;
+      for (const input of [first, first + other, other + first]) {
+        const result = await analyse(input);
+        assert.equal(result.type, 'error');
+        assert.equal(result.operation, 'analyse');
+        assert.match(result.message, /Cannot verify an account ID/);
+      }
+    }
+  });
+}
+
 test('shipped worker checks direct and computed owners before exporting inbox contacts', async () => {
-  const inbox = ids => '<script>' + JSON.stringify(ids.map(id => ({
-    __typename: 'XFBInboxTrayRankedContact', id, name: 'Contact ' + id,
-  }))) + '</script>';
   const second = '<script>{"USER_ID":"702"}</script>' + inbox(['704']);
   for (const config of ['window.config.USER_ID = 701', 'window.config = {["USER_"+"ID"]:701}']) {
     const first = '<script>' + config + '</script>' + inbox(['701', '703']);
@@ -94,8 +113,8 @@ test('shipped worker checks direct and computed owners before exporting inbox co
 });
 
 test('shipped worker keeps all writes, exact digits and conflicts within one inline script', async () => {
-  const script = `var USER_ID;
-    USER_ID = config.USER_ID = 9_007_199_254_740_993;
+  const script = `var USER_ID = 9_007_199_254_740_993;
+    config.USER_ID = 9_007_199_254_740_993;
     config["USER_" + "ID"] = "900719925474099" + 3;
     Object.defineProperty(config, "USER_ID", {...{value: 9007199254740993n}});`;
   const single = await analyse('<script>' + script + '</script>' + contactsBlock);
@@ -110,11 +129,11 @@ test('shipped worker ignores JS decoys, reads exact module IDs and never runs sc
   const script = `<script type="module">
     const pattern = /USER_ID:710/;
     const text = \`USER_ID:711 \${6 / 2}\`;
-    const { USER_ID: viewer } = anotherObject;
+    const { name: viewer } = anotherObject;
     const data = config.USER_ID;
     const key = 'USER_ID';
-    function unrelated(key) { other[key] = 712; }
-    { const key = 'OTHER'; other[key] = 713; }
+    function unrelated(key) { return other[key]; }
+    { const key = 'OTHER'; other.name = key; }
     other["USER_" + "IDS"] = 712;
     Object.defineProperty(config, "OTHER", {value: 713});
     throw new Error('Do not execute pasted code');
@@ -133,7 +152,8 @@ test('shipped worker rejects malformed scripts and unresolved owner values witho
     '<script>config["USER_" + "ID"] = privateMarker();</script>',
     '<script>var USER_ID = `70${privateMarker}`;</script>',
     '<script>USER_ID += 701;</script>',
-    '<script>USER_ID = 70 + 1;</script>',
+    '<script>USER_ID = 9007199254740991 + 1;</script>',
+    '<script>USER_ID = 700n + 1;</script>',
     '<script>Object.defineProperty(config, "USER_ID", {get: privateMarker});</script>',
     '<script>Object.defineProperty(config, "USER_ID", {value: 702, ...privateMarker});</script>',
     '<script>Object.assign(config, {USER_ID:privateMarker});</script>',

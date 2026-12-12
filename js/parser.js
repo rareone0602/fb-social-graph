@@ -1,5 +1,5 @@
 import { readInlineOwners } from './inline-owners.js';
-import { aboveActiveThreshold, decimal, identifier } from './identity.js';
+import { aboveActiveThreshold, decimal, identifier, isOwnerKey } from './identity.js';
 
 // Only read text. Creating even a detached HTML document can request resources.
 function* roots(source, owners) {
@@ -44,23 +44,25 @@ function* roots(source, owners) {
 function readJSON(text, owners) {
   if (!/^\s*[\[{]/.test(text)) return null;
   const ids = new Set();
-  const fields = /("(?:[^"\\]|\\.)*")(?:\s*:\s*("(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?))?/g;
+  const fields = /("(?:[^"\\]|\\.)*")(?:\s*:\s*("(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)?)?/g;
   const chunks = [];
   let start = 0, root;
   try {
     for (const match of text.matchAll(fields)) {
-      const [, key, value] = match;
-      if (!value) continue;
+      const [, key, value = ''] = match;
+      // A key with a colon but no string or number has an unverifiable
+      // value. Retain that evidence even if a later duplicate overwrites it.
+      if (match[0] === key) continue;
       const name = key.includes('\\') ? JSON.parse(key) : key.slice(1, -1);
-      const isId = name === 'USER_ID' || name === 'id' || name === 'ent_id';
+      const isId = isOwnerKey(name) || name === 'id' || name === 'ent_id';
       if (!isId && name !== '16173' && name !== '16174') continue;
       const quoted = value.startsWith('"');
       const integer = !quoted && /^\d+$/.test(value);
-      if (owners && name === 'USER_ID') {
+      if (owners && isOwnerKey(name)) {
         const id = identifier(quoted ? JSON.parse(value) : integer ? value : '');
         ids.add(id);
       }
-      if (quoted) continue;
+      if (!value || quoted) continue;
       const end = match.index + match[0].length;
       chunks.push(text.slice(start, end - value.length), isId && !integer ? 'null' : '"' + value + '"');
       start = end;
@@ -152,8 +154,6 @@ export function parseFacebookSource(source) {
   const owners = new Set();
   for (const root of roots(source, owners)) {
     for (const record of objects(root)) {
-      const id = identifier(record.USER_ID);
-      if (id) owners.add(id);
       if (Array.isArray(record.bootstrap_keywords?.edges)) {
         for (const edge of record.bootstrap_keywords.edges) readKeyword(edge?.node, keywords);
       }

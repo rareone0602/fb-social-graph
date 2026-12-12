@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { attackName, contactsBlock, inlineConfigs, source, inlineSource, keyword, owner, header } from './fixtures.js';
+import { ambiguousConfigs, attackName, contactsBlock, inlineConfigs, source, inlineSource, keyword, owner, header } from './fixtures.js';
 import { readCSV } from '../js/csv.js';
 
 const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml', css: 'text/css', woff2: 'font/woff2' };
@@ -261,6 +261,11 @@ try {
   }
   await expectRejection(source('702') + '<script>const broken = /unterminated;</script>', /invalid inline script/);
   console.log('PASS inline declarations, assignments, computed keys and descriptors in both orders, invalid scripts block exports');
+
+  for (const [, script] of ambiguousConfigs) {
+    await expectRejection(source('702') + '<script>' + script + '</script>' + contactsBlock, /Cannot verify an account ID/);
+  }
+  console.log('PASS unresolved keys and values, shadowing, destructuring and updates block both exports');
 
   const measurements = base => '<span>USER_ID:701</span><script>' + JSON.stringify({
     USER_ID: '702', bootstrap_keywords: { edges: [keyword('701', 'Equal', base, 0.682), keyword('703', 'Other', 0.1)] },

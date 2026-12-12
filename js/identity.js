@@ -1,3 +1,7 @@
+export function isOwnerKey(name) {
+  return name === 'USER_ID' || name === 'ACCOUNT_ID';
+}
+
 // Keep opaque CSV identifiers as strings, including leading zeros. Never round a
 // JSON number that is outside the exact integer range into someone else's ID.
 export function identifier(value) {
