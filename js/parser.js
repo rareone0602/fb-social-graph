@@ -1,20 +1,33 @@
-import { decimal, identifier } from './identity.js';
+import { aboveActiveThreshold, decimal, identifier } from './identity.js';
 
 // Only read text. Creating even a detached HTML document can request resources.
-function* payloads(source) {
-  if (/^\s*(?:\[|\{)/.test(source)) {
-    yield source;
-    return;
+function* roots(source, owners) {
+  if (/^\s*[\[{]/.test(source)) {
+    // Outside a script, accept only a complete, valid JSON document.
+    const ids = new Set();
+    const root = readPayload(source, ids);
+    if (root) {
+      for (const id of ids) owners.add(id);
+      yield root;
+      return;
+    }
   }
-  const script = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi;
-  let start = 0;
-  for (const match of source.matchAll(script)) {
-    // A copied fragment can start or end partway through an inline config.
-    if (match.index > start) yield source.slice(start, match.index);
-    yield match[1];
-    start = match.index + match[0].length;
+
+  // Consume comments and entire tags (including quoted attributes). A
+  // script-looking string inside a text element is also just page text.
+  const tag = /<!--[\s\S]*?(?:--!?>|$)|<([a-z][^\s/>]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+  const textElements = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript']);
+  let match;
+  while ((match = tag.exec(source))) {
+    const name = match[1]?.toLowerCase();
+    if (!textElements.has(name)) continue;
+    const close = new RegExp('</' + name + '\\s*>', 'gi');
+    close.lastIndex = tag.lastIndex;
+    const end = close.exec(source);
+    if (!end) break;
+    if (name === 'script') yield readPayload(source.slice(tag.lastIndex, end.index), owners);
+    tag.lastIndex = close.lastIndex;
   }
-  if (start < source.length) yield source.slice(start);
 }
 
 function unescapeUnicode(text) {
@@ -28,8 +41,9 @@ function unescapeUnicode(text) {
 // a recursive JSON reviver on deeply nested data. Never execute inline JS.
 function readPayload(text, owners) {
   const json = /^\s*[\[{]/.test(text);
-  const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|`(?:[^`\\]|\\[\s\S])*`|(?<![\w$])USER_ID\b/g;
-  const value = /\s*:\s*(?:(["'])(?<quoted>(?:[\w.-]|\\u[\da-fA-F]{4})+)\1|(?<number>-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w.$]))/y;
+  const tokens = /\/\/[^\r\n\u2028\u2029]*|\/\*[\s\S]*?\*\/|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|`(?:[^`\\]|\\[\s\S])*`|(?<![\w$])USER_ID\b/g;
+  const spacing = /(?:\s|\/\/[^\r\n\u2028\u2029]*|\/\*[\s\S]*?\*\/)*/y;
+  const value = /(["'])(?<quoted>(?:[\w.-]|\\u[\da-fA-F]{4})+)\1|(?<number>-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w.$])/y;
   const chunks = [];
   let start = 0;
   for (const match of text.matchAll(tokens)) {
@@ -38,7 +52,13 @@ function readPayload(text, owners) {
     const key = token === 'USER_ID' ? token : unescapeUnicode(token.slice(1, -1));
     const isId = key === 'USER_ID' || key === 'id' || key === 'ent_id';
     if (!isId && key !== '16173' && key !== '16174') continue;
-    value.lastIndex = match.index + token.length;
+    // Inline JS allows whitespace and comments on either side of the colon.
+    spacing.lastIndex = match.index + token.length;
+    spacing.exec(text);
+    if (text[spacing.lastIndex] !== ':') continue;
+    spacing.lastIndex++;
+    spacing.exec(text);
+    value.lastIndex = spacing.lastIndex;
     const literal = value.exec(text);
     if (!literal) continue;
     const { number, quoted } = literal.groups;
@@ -80,11 +100,11 @@ function readKeyword(node, keywords) {
   const logging = node.item_logging_info;
   const info = typeof logging === 'string' ? readPayload(logging) : logging;
   const base = decimal(info?.features?.['16173']);
+  const multiplier = decimal(info?.features?.['16174']);
   if (base === null || base <= 0 || keywords.get(id)?.rawBase >= base) return;
-  const multiplier = decimal(info.features['16174']);
   keywords.set(id, {
     name, profileId: id, rawBase: base, rawMultiplier: multiplier,
-    active: multiplier === null ? null : multiplier > base / 2 + 0.4,
+    active: multiplier === null ? null : aboveActiveThreshold(base, multiplier),
     origin: 'bootstrap',
   });
 }
@@ -134,8 +154,7 @@ export function parseFacebookSource(source) {
   const keywords = new Map();
   const contacts = new Map();
   const owners = new Set();
-  for (const payload of payloads(source)) {
-    const root = readPayload(payload, owners);
+  for (const root of roots(source, owners)) {
     for (const record of objects(root)) {
       const id = identifier(record.USER_ID);
       if (id) owners.add(id);

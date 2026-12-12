@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { attackName, source, inlineSource, owner, header } from './fixtures.js';
+import { attackName, source, inlineSource, keyword, owner, header } from './fixtures.js';
 import { readCSV } from '../js/csv.js';
 
 const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml', css: 'text/css', woff2: 'font/woff2' };
@@ -240,13 +240,28 @@ try {
     !document.querySelector('svg,tbody,.d3-tooltip') && !document.body.textContent.includes('Contact 130') && !live.size`), true);
   console.log('PASS native and clipboard denial, PNG download, simulation disposal, modal and resize cleanup');
 
-  const mixed = inlineSource('"701"') + source('702');
-  await evaluate(`analyseSource(${JSON.stringify(mixed)})`);
-  await waitFor("el('error-msg').textContent.includes('Multiple account IDs')");
-  await evaluate("click('btn-export'); click('btn-combined')");
-  assert.equal(await evaluate("!document.querySelector('svg,tbody') && !el('contributors').childNodes.length"), true);
-  assert.deepEqual(await evaluate('effects'), { share: 1, clipboard: 1, download: 1 });
+  async function expectRejection(text, reason) {
+    await evaluate(`analyseSource(${JSON.stringify(text)})`);
+    await waitFor("!!el('error-msg').textContent || !!document.querySelector('tbody')");
+    assert.match(await evaluate("el('error-msg').textContent"), reason);
+    await evaluate("click('btn-export'); click('btn-combined')");
+    assert.equal(await evaluate("!document.querySelector('svg,tbody') && !el('contributors').childNodes.length"), true);
+    assert.deepEqual(await evaluate('effects'), { share: 1, clipboard: 1, download: 1 });
+  }
+  for (const id of ['"701"', '/* viewer */ 701', '// viewer\n 701']) {
+    await expectRejection(inlineSource(id) + source('702'), /Multiple account IDs/);
+  }
   console.log('PASS mixed inline and JSON accounts rejected by the shipped worker');
+
+  const measurements = base => '<span>USER_ID:701</span><script>' + JSON.stringify({
+    USER_ID: '702', bootstrap_keywords: { edges: [keyword('701', 'Equal', base, 0.682), keyword('703', 'Other', 0.1)] },
+  }) + '</script>';
+  for (const bad of ['1e309', '1e-400']) await expectRejection(measurements(bad), /Bootstrap measurement/);
+  await evaluate(`analyseSource(${JSON.stringify(measurements(0.564))})`);
+  await waitFor("document.querySelectorAll('tbody tr').length === 2");
+  assert.equal(await evaluate("document.querySelector('tbody tr').dataset.id"), '701');
+  assert.equal(await evaluate("document.querySelector('tbody tr td:last-child').textContent"), 'No');
+  console.log('PASS visible owner text ignored, overflow and underflow rejected, exact threshold marked No');
 
   await evaluate(`analyseSource(${JSON.stringify(source())})`);
   await waitFor("document.querySelectorAll('tbody tr').length === 3");
