@@ -28,6 +28,14 @@ async function analyse(source) {
   }
   try {
     const result = await request('analyse', { source });
+    if (result.type === 'error') {
+      for (const combined of [false, true]) {
+        const denied = await request('export', { combined });
+        assert.equal(denied.type, 'error');
+        assert.equal(denied.operation, 'export');
+        assert.equal(denied.blob, undefined);
+      }
+    }
     if (result.type !== 'ready') return result;
     const exported = await request('export', { combined: false });
     assert.equal(exported.type, 'export');
@@ -59,33 +67,36 @@ test('shipped worker rejects mixed accounts across comments in inline owner fiel
   }
 });
 
-for (const [name, script] of inlineConfigs) {
-  test('shipped worker finds the owner with ' + name + ' and rejects both mixed orders', async () => {
-    const first = '<script>' + script + '</script>' + contactsBlock;
-    const second = source('702', 1);
-    for (const mixed of [first + second, second + first]) {
-      const result = await analyse(mixed);
-      assert.equal(result.type, 'error');
-      assert.equal(result.operation, 'analyse');
-      assert.match(result.message, /Multiple account IDs/);
-    }
-    const single = await analyse(first);
-    assert.equal(single.type, 'ready');
-    assert.deepEqual(single.rows.map(e => [e.fromId, e.toId]), [['701', '703']]);
-  });
-}
-
 const inbox = ids => '<script>' + JSON.stringify(ids.map(id => ({
   __typename: 'XFBInboxTrayRankedContact', id, name: 'Contact ' + id,
 }))) + '</script>';
 
+const contactSources = [
+  [contactsBlock, source('702', 1), 'bootstrap'],
+  [inbox(['701', '703']), '<script>{"USER_ID":"702"}</script>' + inbox(['704']), 'inbox'],
+];
+
+for (const [name, script] of inlineConfigs) {
+  test('shipped worker finds the owner with ' + name + ' and rejects both mixed orders', async () => {
+    for (const [contacts, other, origin] of contactSources) {
+      const first = '<script>' + script + '</script>' + contacts;
+      for (const mixed of [first + other, other + first]) {
+        const result = await analyse(mixed);
+        assert.equal(result.type, 'error');
+        assert.equal(result.operation, 'analyse');
+        assert.match(result.message, /Multiple account IDs/);
+      }
+      const single = await analyse(first);
+      assert.equal(single.type, 'ready');
+      assert.deepEqual(single.rows.map(e => [e.fromId, e.toId, e.origin]), [['701', '703', origin]]);
+    }
+  });
+}
+
 for (const [name, script] of ambiguousConfigs) {
   test('shipped worker rejects ' + name + ' before attributing contacts', async () => {
     const config = '<script>' + script + '</script>';
-    for (const [contacts, other] of [
-      [contactsBlock, source('702', 1)],
-      [inbox(['701', '703']), '<script>{"USER_ID":"702"}</script>' + inbox(['704'])],
-    ]) {
+    for (const [contacts, other] of contactSources) {
       const first = config + contacts;
       for (const input of [first, first + other, other + first]) {
         const result = await analyse(input);
@@ -96,21 +107,6 @@ for (const [name, script] of ambiguousConfigs) {
     }
   });
 }
-
-test('shipped worker checks direct and computed owners before exporting inbox contacts', async () => {
-  const second = '<script>{"USER_ID":"702"}</script>' + inbox(['704']);
-  for (const config of ['window.config.USER_ID = 701', 'window.config = {["USER_"+"ID"]:701}']) {
-    const first = '<script>' + config + '</script>' + inbox(['701', '703']);
-    for (const mixed of [first + second, second + first]) {
-      const result = await analyse(mixed);
-      assert.equal(result.type, 'error');
-      assert.match(result.message, /Multiple account IDs/);
-    }
-    const single = await analyse(first);
-    assert.equal(single.type, 'ready');
-    assert.deepEqual(single.rows.map(e => [e.fromId, e.toId, e.origin]), [['701', '703', 'inbox']]);
-  }
-});
 
 test('shipped worker keeps all writes, exact digits and conflicts within one inline script', async () => {
   const script = `var USER_ID = 9_007_199_254_740_993;
@@ -131,7 +127,7 @@ test('shipped worker ignores JS decoys, reads exact module IDs and never runs sc
     const text = \`USER_ID:711 \${6 / 2}\`;
     const { name: viewer } = anotherObject;
     const data = config.USER_ID;
-    const key = 'USER_ID';
+    const account = config?.['ACCOUNT_ID'];
     function unrelated(key) { return other[key]; }
     { const key = 'OTHER'; other.name = key; }
     other["USER_" + "IDS"] = 712;

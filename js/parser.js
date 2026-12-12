@@ -50,10 +50,15 @@ function readJSON(text, owners) {
   try {
     for (const match of text.matchAll(fields)) {
       const [, key, value = ''] = match;
+      const name = key.includes('\\') ? JSON.parse(key) : key.slice(1, -1);
+      // The matcher consumes quoted field values with their keys. A loose
+      // string in valid JSON is an array element, just like a JS entry pair.
+      if (match[0] === key) {
+        if (owners && isOwnerKey(name)) ids.add('');
+        continue;
+      }
       // A key with a colon but no string or number has an unverifiable
       // value. Retain that evidence even if a later duplicate overwrites it.
-      if (match[0] === key) continue;
-      const name = key.includes('\\') ? JSON.parse(key) : key.slice(1, -1);
       const isId = isOwnerKey(name) || name === 'id' || name === 'ent_id';
       if (!isId && name !== '16173' && name !== '16174') continue;
       const quoted = value.startsWith('"');

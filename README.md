@@ -19,6 +19,8 @@ The app checks `USER_ID` and `ACCOUNT_ID` across JSON blocks and inline scripts.
 
 The app parses inline JavaScript without running it. Owner keys and values can use literal strings, decimal integers, templates without substitutions and `+` on those literals for concatenation or exact integer addition. The parser never looks up variables, including local constants. Invalid scripts, owner values supplied by variables or function calls, destructured owners and updates such as `USER_ID++` stop analysis. A computed write such as `config[key] = value` also stops analysis because it could hide an owner field. Ordinary reads such as `config[key]` are allowed.
 
+The same checks apply to writes through `Reflect` and `Object`, including `call`, `apply` and `bind`. The parser needs literal entry lists, source objects and property descriptors to verify these writes. It also stops if a call, variable or array contains a loose owner key such as `"USER_ID"` that it cannot match to a verified write or a read.
+
 The flag is a local heuristic. It is set when feature `16174` exceeds half of `16173` plus 0.4. A missing measurement gives **Unknown**. The fraction counts only measured flags. If there are no usable bootstrap observations after removing the account itself, the app uses the order of unique inbox contacts. These scores describe position alone. The raw feature and flag are then unavailable.
 
 The meanings of these features are unverified. A rank cannot establish friendship, profile visits, messaging activity or how Facebook orders its feed.

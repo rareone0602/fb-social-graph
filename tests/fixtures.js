@@ -43,6 +43,9 @@ export const inlineConfigs = [
       global.lookup = lookup;
       requireLazy(["CurrentUserInitialData"], function (data) {
         global.current = data.USER_ID;
+        const viewer = data?.["USER_ID"];
+        if ("ACCOUNT_ID" in data) log(data["ACCOUNT_ID"], viewer);
+        if (Object.hasOwn(data, "USER_ID")) log(Reflect.get(data, "USER_ID"));
       });
       global.config = {USER_ID: "701", locale: global.locale, routes: paths};
     })(window);`],
@@ -67,6 +70,16 @@ export const inlineConfigs = [
   ['a computed descriptor', 'Object["define" + "Property"](window.config, "USER_" + "ID", {["val" + "ue"]: "70" + 1});'],
   ['Object.assign sources', 'Object.assign(window.config, {other: 710}, {[`USER_` + "ID"]: "7" + "01"});'],
   ['a merged descriptor', 'Object.defineProperty(config, `USER_ID`, Object.assign({}, {value:701}));'],
+  ['a wrapped Reflect setter', '(Reflect?.set)(window.config, "USER_ID", 701);'],
+  ['a wrapped Object descriptor', '(Object?.defineProperty)(config, "ACCOUNT_ID", {value:"701"});'],
+  ['a wrapped Reflect descriptor', '(0, (window?.Reflect)?.defineProperty)(config, "USER_ID", {value:701});'],
+  ['a setter via call', 'Reflect.set.call(null, config, "USER_ID", 701);'],
+  ['a descriptor via apply', 'Object.defineProperty.apply(null, [config, "USER_ID", {value:701}]);'],
+  ['a partially bound setter', 'Reflect.set.bind(null, config, "ACCOUNT_ID")(701);'],
+  ['an optional bound setter via apply', '(Reflect?.set)?.bind(null, config).apply(null, ["USER_ID", 701]);'],
+  ['Object.fromEntries', 'window.config = Object.fromEntries([["USER_ID", "701"], ["locale", language]]);'],
+  ['multiple descriptors', 'Object.defineProperties(config, {["USER_" + "ID"]:{value:701}, name:{value:viewer}});'],
+  ['merged entries via call', 'Object.assign.call(null, config, Object.fromEntries([["ACCOUNT_ID",701]]));'],
 ];
 
 // Every case must stop analysis even if a neighbouring script supplies a
@@ -92,6 +105,19 @@ export const ambiguousConfigs = [
   ['a qualified descriptor with a dynamic value', 'window.Object.defineProperty(config, "USER_ID", {value:id});'],
   ['a variable descriptor value', 'const id = 701; Object.defineProperty(config, "USER_ID", {value:id});'],
   ['a chained owner write', 'USER_ID = config.USER_ID = 701;'],
+  ['the Pass 6 wrapped setter', 'window.config = {}; const k = "USER_ID"; (Reflect?.set)(window.config, k, 701);'],
+  ['a wrapped setter with an unknown key', '(Reflect?.set)(config, k, 701);'],
+  ['a wrapped descriptor with an unknown key', '(Object?.defineProperty)(config, k, {value:701});'],
+  ['a setter via call with an unknown key', 'Reflect.set.call(null, config, key, 701);'],
+  ['a descriptor via apply with an unknown value', 'Reflect.defineProperty.apply(null, [config,"USER_ID",{value:id}]);'],
+  ['a bound setter with an unknown value', 'Reflect.set.bind(null, config, "USER_ID")(id);'],
+  ['entries with a dynamic key', 'Object.fromEntries([[key,701]]);'],
+  ['unresolved descriptor maps', 'Object.defineProperties(config, descriptors);'],
+  ['unresolved assign sources', 'Object.assign(config, source);'],
+  ['an alias in a call', 'put(config, "USER_ID", 701);'],
+  ['an alias in an array', 'const data = [["ACCOUNT_ID", 701]];'],
+  ['a standalone entry array', '[["USER_ID", 701]]'],
+  ['an owner key variable', 'const key = "USER_ID";'],
 ];
 
 export const header = 'Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active\r\n';

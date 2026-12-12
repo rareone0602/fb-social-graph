@@ -111,6 +111,77 @@ test('P0.2 a computed write key must be literal even in a nested target or descr
   }
 });
 
+test('P0.2 every reflective writer checks literal, missing and unresolved arguments through wrappers', () => {
+  const parse = code => parseFacebookSource('<script>' + code + '</script>').selfId;
+  const writers = [
+    ['Reflect.set', 'cfg, KEY, ID'],
+    ['Reflect.defineProperty', 'cfg, KEY, {value:ID}'],
+    ['Object.defineProperty', 'cfg, KEY, {value:ID}'],
+    ['Object.defineProperties', 'cfg, {[KEY]:{value:ID}}'],
+    ['Object.assign', 'cfg, {[KEY]:ID}'],
+    ['Object.fromEntries', '[[KEY, ID]]'],
+  ];
+  for (const [method, args] of writers) {
+    const [receiver, name] = method.split('.');
+    for (const template of [
+      `(${receiver}?.${name})(${args})`,
+      `(0, (0, window?.${receiver}).${name})(${args})`,
+      `${method}.call(null, ${args})`,
+      `${method}["apply"](null, [${args}])`,
+      `${method}.bind(null, ${args})()`,
+      `Reflect.apply((0, ${method}), null, [${args}])`,
+    ]) {
+      const script = (key, value) => template.replace('ID', value).replace('KEY', key);
+      for (const key of ['"USER_ID"', '"ACCOUNT_ID"']) {
+        assert.equal(parse(script(key, '9007199254740993')), '9007199254740993', template);
+        assert.throws(() => parse(script(key, 'getViewer()')), /Cannot verify an account ID/, template);
+      }
+      assert.throws(() => parse(script('key', '701')), /Cannot verify an account ID/, template);
+    }
+    assert.throws(() => parse(method + '.apply(null, args)'), /Cannot verify an account ID/, method);
+  }
+});
+
+test('P0.2 descriptor and entry sources retain overwritten IDs and reject unknown fields', () => {
+  const parse = code => parseFacebookSource('<script>' + code + '</script>').selfId;
+  assert.equal(parse('Object.defineProperties(cfg, Object.fromEntries([["USER_ID",{value:701}]]))'), '701');
+  assert.equal(parse('Object.assign(cfg, Object?.fromEntries([["USER_ID",701]]))'), '701');
+  assert.equal(parse('Object.defineProperty(cfg, ""+"USER_ID", Object.fromEntries([["value",701]]))'), '701');
+  for (const script of [
+    'Object.fromEntries([["USER_ID",701],["USER_ID",702]])',
+    'Object.defineProperties(cfg, {USER_ID:{value:701}, ...{USER_ID:{value:702}}})',
+    'Object.assign(cfg, {USER_ID:701}, Object.fromEntries([["USER_ID",702]]))',
+    '(cfg.USER_ID = 701, Reflect.set)(cfg,"ACCOUNT_ID",702)',
+  ]) assert.throws(() => parse(script), /Multiple account IDs/, script);
+  for (const script of [
+    'Object.fromEntries(entries)', 'Object.fromEntries([pair])', 'Object.fromEntries([["USER_ID"]])',
+    'Object.fromEntries([[...pair]])', 'Object.fromEntries([,])', 'Object.assign(cfg, {...source})',
+    'Object.defineProperties(cfg, {USER_ID:{get: read}})', 'Object.defineProperties(cfg, {USER_ID:descriptor})',
+    'Reflect.set.bind(null, cfg, "USER_ID")', '(0, Reflect.set).apply(null, [cfg, ...rest])',
+    'Reflect.set.call(null, cfg, (0,"USER_ID"), 701)', 'Reflect.set(cfg, "USER_ID", (0,701))',
+  ]) assert.throws(() => parse(script), /Cannot verify an account ID/, script);
+});
+
+test('P0.2 allow ordinary reads while rejecting unverified owner keys passed as data', () => {
+  const parse = code => parseFacebookSource('<script>' + code + '</script>').selfId;
+  assert.equal(parse(`
+    const data = cfg[enabled ? "USER_ID" : "ACCOUNT_ID"];
+    const same = name === "USER_ID", more = cfg["USER_ID" + "S"];
+    const owner = Reflect.get.apply(Reflect, args);
+    const reads = [cfg?.["USER_ID"], Object.getOwnPropertyDescriptor(cfg, "ACCOUNT_ID")];
+    if (Object.prototype.hasOwnProperty.call(cfg, "USER_ID")) log(Reflect.get(...args));
+    function run(fn, args) { return fn.apply(null, args); }
+    run(callback, [{USER_ID: 701}, /ACCOUNT_ID/]);
+  `), '701');
+  for (const script of [
+    'const alias = "USER_" + "ID"', 'const options = {key: "USER_ID"}',
+    'const key = `ACCOUNT_ID`', 'new Map([["USER_ID",701]])', 'send(cfg, ["USER_ID",701])',
+    'const read = cfg[unknown("USER_ID",701)]', 'helper.call(null,cfg,"ACCOUNT_ID",701)',
+    'Reflect.set(cfg, "USER_ID", 701); unknown("USER_ID",702)',
+    String.raw`unknown(cfg, "\u0055SER_ID", 701)`,
+  ]) assert.throws(() => parse(script), /Cannot verify an account ID/, script);
+});
+
 test('P1.2 numeric inline owners are excluded before ranking, including unsafe integers', () => {
   for (const id of ['701', '9007199254740993']) {
     const result = parseFacebookSource(inlineSource('701').replaceAll('701', id));
