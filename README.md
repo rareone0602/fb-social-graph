@@ -15,7 +15,7 @@ Open `index.html` from a local copy or use the [hosted page](https://rareone0602
 
 The app reads positive values of feature `16173` from bootstrap keyword records. For repeated IDs it keeps the largest valid observation. Scores run from 0 for the smallest observation to 100 for the largest. Equal values share a rank, as in 1, 1, 3. If all observations are equal, everyone scores 100.
 
-Analysis stops if a paste identifies more than one account across inline configuration and JSON blocks. The app parses inline JavaScript without running it. An incomplete or invalid script, or a `USER_ID` value that requires executing code, stops the analysis. A bootstrap measurement must also survive conversion to a browser number and back to decimal.
+Analysis stops if a paste identifies more than one account across inline configuration and JSON blocks. The app parses JavaScript without running it. It checks `USER_ID` declarations, assignments, object literals, `Object.assign` sources and `Object.defineProperty` descriptors. It can read static strings built from literals, local constants, concatenation and templates. Incomplete scripts, invalid scripts and recognized owner fields with unresolved values stop analysis. A bootstrap measurement must also survive conversion to a browser number and back to decimal.
 
 The flag is a local heuristic. It is set when feature `16174` exceeds half of `16173` plus 0.4. A missing measurement gives **Unknown**. The fraction counts only measured flags. If there are no usable bootstrap observations after removing the account itself, the app uses the order of unique inbox contacts. These scores describe position alone. The raw feature and flag are then unavailable.
 

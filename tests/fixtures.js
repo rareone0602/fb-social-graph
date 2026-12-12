@@ -38,6 +38,20 @@ export const inlineConfigs = [
   ['a Unicode code point escape', String.raw`window.config={\u{55}SER_ID:701};`],
   ['escaped string literals', String.raw`window.config={"\x55SER_ID":"\x37\u0030\u{31}"};`],
   ['a template interpolation', 'const msg = `USER_ID:710 ${(window.config = {USER_ID: 701})}`;'],
+  ['a direct member assignment', 'window.config = {}; window.config.USER_ID = 701;'],
+  ['a bracket assignment', 'window.config["USER_ID"] = 701;'],
+  ['an identifier assignment', 'USER_ID = 701;'],
+  ['a variable initializer', 'var USER_ID = 701;'],
+  ['a concatenated property key', 'window.config = {["USER_" + "ID"]: 701};'],
+  ['a concatenated member key', 'window.config["USER_" + "ID"] = 701;'],
+  ['a template property key', 'window.config = {[`USER_ID`]: 701};'],
+  ['a template member key and value', 'window.config[`USER_${"I" + "D"}`] = `70${1}`;'],
+  ['Object.defineProperty', 'Object.defineProperty(window.config, "USER_ID", {value: 701});'],
+  ['a computed descriptor', 'Object["define" + "Property"](window.config, "USER_" + "ID", {["val" + "ue"]: "70" + 1});'],
+  ['Object.assign sources', 'Object.assign(window.config, {other: 710}, {[`USER_${"ID"}`]: "7" + "01"});'],
+  ['a merged descriptor', 'Object.defineProperty(config, `USER_ID`, Object.assign({}, {value:701}));'],
+  ['a named constant key', 'const key = "USER_" + "ID"; config[key] = 701;'],
+  ['scoped template constants', 'const suffix = "OTHER"; { const suffix = "ID", id = "701"; config = {[`USER_${suffix}`]: id}; }'],
 ];
 
 export const header = 'Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active\r\n';

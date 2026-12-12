@@ -1,4 +1,4 @@
-import { parse as parseScript } from '../vendor/acorn-8.17.0.mjs';
+import { readInlineOwners } from './inline-owners.js';
 import { aboveActiveThreshold, decimal, identifier } from './identity.js';
 
 // Only read text. Creating even a detached HTML document can request resources.
@@ -35,43 +35,6 @@ function* roots(source, owners) {
       }
     }
     tag.lastIndex = close.lastIndex;
-  }
-}
-
-function literalString(node) {
-  if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
-  if (node.type === 'TemplateLiteral' && !node.expressions.length) return node.quasis[0].value.cooked;
-}
-
-// Parse the entire script without executing it. Acorn resolves identifier and
-// string escapes and knows when a slash starts a regex, division or a comment.
-function readInlineOwners(text, sourceType, owners) {
-  let program;
-  try { program = parseScript(text, { ecmaVersion: 'latest', sourceType }); }
-  catch {
-    // Parser diagnostics can contain private source fragments.
-    throw new Error('Cannot verify account IDs in an invalid inline script.');
-  }
-  function addOwner(value) {
-    // Use the original decimal digits even when Acorn's numeric value rounded.
-    const raw = value.type === 'Literal' && /^\d[\d_]*n?$/.test(value.raw)
-      ? value.raw.replace(/_|n$/g, '') : literalString(value);
-    const id = identifier(raw);
-    if (!id) throw new Error('Cannot verify a nonliteral account ID in an inline script.');
-    owners.add(id);
-  }
-  for (const node of objects(program)) {
-    if (node.type === 'ObjectExpression') {
-      for (const property of node.properties) {
-        if (property.type !== 'Property') continue;
-        const { key, computed } = property;
-        const name = !computed && key.type === 'Identifier' ? key.name : literalString(key);
-        if (name === 'USER_ID') addOwner(property.value);
-      }
-    } else if (node.type === 'LabeledStatement' && node.label.name === 'USER_ID') {
-      // A standalone {USER_ID:701} parses as a block containing a label.
-      addOwner(node.body.expression ?? node.body);
-    }
   }
 }
 

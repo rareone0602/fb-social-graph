@@ -75,11 +75,48 @@ for (const [name, script] of inlineConfigs) {
   });
 }
 
+test('shipped worker checks direct and computed owners before exporting inbox contacts', async () => {
+  const inbox = ids => '<script>' + JSON.stringify(ids.map(id => ({
+    __typename: 'XFBInboxTrayRankedContact', id, name: 'Contact ' + id,
+  }))) + '</script>';
+  const second = '<script>{"USER_ID":"702"}</script>' + inbox(['704']);
+  for (const config of ['window.config.USER_ID = 701', 'window.config = {["USER_"+"ID"]:701}']) {
+    const first = '<script>' + config + '</script>' + inbox(['701', '703']);
+    for (const mixed of [first + second, second + first]) {
+      const result = await analyse(mixed);
+      assert.equal(result.type, 'error');
+      assert.match(result.message, /Multiple account IDs/);
+    }
+    const single = await analyse(first);
+    assert.equal(single.type, 'ready');
+    assert.deepEqual(single.rows.map(e => [e.fromId, e.toId, e.origin]), [['701', '703', 'inbox']]);
+  }
+});
+
+test('shipped worker keeps all writes, exact digits and conflicts within one inline script', async () => {
+  const script = `var USER_ID;
+    USER_ID = config.USER_ID = 9_007_199_254_740_993;
+    config["USER_" + "ID"] = "900719925474099" + 3;
+    Object.defineProperty(config, "USER_ID", {...{value: 9007199254740993n}});`;
+  const single = await analyse('<script>' + script + '</script>' + contactsBlock);
+  assert.equal(single.type, 'ready');
+  assert.deepEqual(single.rows.map(e => e.fromId), ['9007199254740993', '9007199254740993']);
+  const conflict = await analyse('<script>' + script + 'config.USER_ID = 9007199254740992;</script>' + contactsBlock);
+  assert.equal(conflict.type, 'error');
+  assert.match(conflict.message, /Multiple account IDs/);
+});
+
 test('shipped worker ignores JS decoys, reads exact module IDs and never runs scripts', async () => {
   const script = `<script type="module">
     const pattern = /USER_ID:710/;
     const text = \`USER_ID:711 \${6 / 2}\`;
     const { USER_ID: viewer } = anotherObject;
+    const data = config.USER_ID;
+    const key = 'USER_ID';
+    function unrelated(key) { other[key] = 712; }
+    { const key = 'OTHER'; other[key] = 713; }
+    other["USER_" + "IDS"] = 712;
+    Object.defineProperty(config, "OTHER", {value: 713});
     throw new Error('Do not execute pasted code');
     export const config = { ["USER_ID"]: 9007199254740993 };
   </script>`;
@@ -93,6 +130,13 @@ test('shipped worker rejects malformed scripts and unresolved owner values witho
     '<script>const privateMarker = /unterminated; window.config = {USER_ID:701};</script>',
     '<script>window.config = {USER_ID:701}; const privateMarker = ;</script>',
     '<script>window.config = {USER_ID:privateMarker};</script>',
+    '<script>config["USER_" + "ID"] = privateMarker();</script>',
+    '<script>var USER_ID = `70${privateMarker}`;</script>',
+    '<script>USER_ID += 701;</script>',
+    '<script>USER_ID = 70 + 1;</script>',
+    '<script>Object.defineProperty(config, "USER_ID", {get: privateMarker});</script>',
+    '<script>Object.defineProperty(config, "USER_ID", {value: 702, ...privateMarker});</script>',
+    '<script>Object.assign(config, {USER_ID:privateMarker});</script>',
     '<script>{"USER_ID":7.01e2}</script>',
     '<script>const privateMarker = {USER_ID:701}',
   ]) {

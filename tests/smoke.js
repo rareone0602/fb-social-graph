@@ -260,7 +260,7 @@ try {
     await expectRejection(second + first, /Multiple account IDs/);
   }
   await expectRejection(source('702') + '<script>const broken = /unterminated;</script>', /invalid inline script/);
-  console.log('PASS regex, Unicode escapes and templates in both orders, invalid scripts block exports');
+  console.log('PASS inline declarations, assignments, computed keys and descriptors in both orders, invalid scripts block exports');
 
   const measurements = base => '<span>USER_ID:701</span><script>' + JSON.stringify({
     USER_ID: '702', bootstrap_keywords: { edges: [keyword('701', 'Equal', base, 0.682), keyword('703', 'Other', 0.1)] },
