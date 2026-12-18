@@ -587,7 +587,7 @@ async function captureGraphAsPng() {
   title.setAttribute('fill', cs.getPropertyValue('--accent').trim());
   title.setAttribute('font-size', '18');
   title.setAttribute('font-weight', 'bold');
-  title.setAttribute('font-family', "'Gaegu','Noto Sans TC',cursive");
+  title.setAttribute('font-family', "'Gaegu','Iansui','Noto Sans TC',cursive");
   title.textContent = t('graphTitle');
   clone.appendChild(title);
 
@@ -612,7 +612,7 @@ async function captureGraphAsPng() {
     el.setAttribute('stroke-width', '3');
     el.setAttribute('stroke-linejoin', 'round');
     el.setAttribute('paint-order', 'stroke fill');
-    el.setAttribute('font-family', "'Gaegu','Noto Sans TC',cursive");
+    el.setAttribute('font-family', "'Gaegu','Iansui','Noto Sans TC',cursive");
     el.setAttribute('font-size', '9');
   });
 

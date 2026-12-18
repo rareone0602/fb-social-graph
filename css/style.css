@@ -1,3 +1,16 @@
+/* Iansui 1.012 (SIL OFL 1.1) is the Chinese hand behind Gaegu. The subset covers the interface, Big5 level 1 and CJK punctuation.
+   Rarer characters fall back to Noto Sans TC. It has one weight, so the face spans the weight range and weight synthesis is off. */
+@font-face {
+  font-family: "Iansui";
+  src: url("../fonts/Iansui-subset.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 85%;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3100-312F, U+31A0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF,
+    U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
 /* ═══════════════════════════════════════════════════════════
    Theme variables — dark default, light override
    ═══════════════════════════════════════════════════════════ */
@@ -57,7 +70,8 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
+  font-synthesis-weight: none;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -114,7 +128,7 @@ body {
 }
 
 .toggle-pill button {
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   font-size: 0.85rem;
   font-weight: 700;
   padding: 0.3rem 0.8rem;
@@ -221,7 +235,7 @@ textarea::placeholder { color: var(--text-subtle); }
 }
 
 button {
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   font-size: 1.2rem;
   font-weight: 700;
   padding: 0.6rem 2rem;
@@ -379,7 +393,7 @@ button {
 
 .chart-box svg text {
   fill: var(--text) !important;
-  font-family: 'Gaegu', 'Noto Sans TC', cursive !important;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive !important;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -550,7 +564,7 @@ button {
 
 /* Name labels on D3 nodes — halo stroke for readability on any background */
 text.node-label {
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   font-size: 9px;
   fill: var(--text);
   paint-order: stroke fill;
@@ -564,7 +578,7 @@ text.node-label {
 
 /* Share button */
 .btn-share {
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   font-size: 0.85rem;
   font-weight: 700;
   padding: 0.3rem 0.8rem;
@@ -589,7 +603,7 @@ text.node-label {
   pointer-events: none;
   z-index: 1000;
   color: var(--text);
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   box-shadow: 0 2px 8px rgba(0,0,0,0.25);
   max-width: 240px;
 }
@@ -649,7 +663,7 @@ text.node-label {
   border-radius: 8px;
   background: var(--bg-input);
   color: var(--text);
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   font-size: 1rem;
   transition: border-color 0.2s;
 }
@@ -668,7 +682,7 @@ text.node-label {
 }
 
 .btn-export {
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   font-size: 1rem;
   font-weight: 700;
   padding: 0.45rem 1.2rem;
@@ -774,7 +788,7 @@ footer a { color: var(--accent); }
   padding: 0.7rem 1.4rem;
   border-radius: 10px;
   font-size: 1rem;
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   box-shadow: 0 4px 16px rgba(0,0,0,0.3);
   opacity: 0;
   pointer-events: none;
@@ -826,7 +840,7 @@ dialog.modal-card select {
   border-radius: 8px;
   background: var(--bg-input);
   color: var(--text);
-  font-family: 'Gaegu', 'Noto Sans TC', cursive;
+  font-family: 'Gaegu', 'Iansui', 'Noto Sans TC', cursive;
   font-size: 1rem;
   margin-bottom: 1rem;
 }

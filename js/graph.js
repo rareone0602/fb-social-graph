@@ -204,7 +204,7 @@
       .attr('font-size', d => Math.max(6, d.r * 0.4) + 'px')
       .attr('fill', '#fff')
       .attr('pointer-events', 'none')
-      .attr('font-family', "'Gaegu','Noto Sans TC',cursive")
+      .attr('font-family', "'Gaegu','Iansui','Noto Sans TC',cursive")
       .text((_, i) => i + 1);
 
     const labels = zoomRoot.selectAll('text.node-label')
@@ -244,7 +244,7 @@
       .attr('font-weight', 'bold')
       .attr('fill', selfImgUrl ? 'var(--text)' : '#fff')
       .attr('pointer-events', 'none')
-      .attr('font-family', "'Gaegu','Noto Sans TC',cursive")
+      .attr('font-family', "'Gaegu','Iansui','Noto Sans TC',cursive")
       .text(t('graphCenter'));
 
     // ── Tooltip ───────────────────────────────────────────────────────────────
