@@ -25,6 +25,7 @@
   --text-subtle:  #555555;
   --accent:       #e94560;
   --accent-hover: #d63050;
+  --accent-ink:   #f2647b;
   --accent2:      #0f3460;
   --accent2-vis:  #533483;
   --node-inactive:#0f3460;
@@ -42,6 +43,7 @@
     --text-subtle:  #8a8d91;
     --accent:       #e94560;
     --accent-hover: #c73050;
+    --accent-ink:   #c73050;
     --accent2:      #1877f2;
     --accent2-vis:  #7c5cbf;
     --node-inactive:#4a90d9;
@@ -59,6 +61,7 @@
   --text-subtle:  #8a8d91;
   --accent:       #e94560;
   --accent-hover: #c73050;
+  --accent-ink:   #c73050;
   --accent2:      #1877f2;
   --accent2-vis:  #7c5cbf;
   --node-inactive:#4a90d9;
@@ -360,6 +363,8 @@ button {
 
 .explainer dt { color: var(--text); font-weight: 700; }
 .explainer dd { color: var(--text-muted); }
+/* Iansui has one weight, so Chinese <strong> takes a colour cue instead of bold. */
+:lang(zh) .explainer strong { color: var(--accent-ink); }
 
 /* ═══════════════════════════════════════════════════════════
    roughViz charts
