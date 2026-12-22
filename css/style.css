@@ -10,16 +10,14 @@
   --text-subtle:  #66666b;
   --accent:       #2b2b2e;
   --accent-hover: #111113;
-  --accent-ink:   #c73050;
   --accent2:      #2c5d8a;
-  --accent2-vis:  #6a4c93;
   --node-inactive:#5f7690;
   --error:        #b3261e;
   --on-accent:    #faf8f2;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not(.theme-light) {
+  :root {
     color-scheme: dark;
     --bg:           #232326;
     --bg-card:      #2c2c30;
@@ -31,33 +29,11 @@
     --text-subtle:  #aaa69d;
     --accent:       #f2efe6;
     --accent-hover: #ffffff;
-    --accent-ink:   #f2647b;
     --accent2:      #8fb4d9;
-    --accent2-vis:  #b9a3dd;
     --node-inactive:#8a9bb0;
     --error:        #ff8a80;
     --on-accent:    #232326;
   }
-}
-
-:root.theme-dark {
-  color-scheme: dark;
-  --bg:           #232326;
-  --bg-card:      #2c2c30;
-  --bg-input:     #1d1d20;
-  --border:       #807d75;
-  --border-sub:   #424247;
-  --text:         #f2efe6;
-  --text-muted:   #cfcbc0;
-  --text-subtle:  #aaa69d;
-  --accent:       #f2efe6;
-  --accent-hover: #ffffff;
-  --accent-ink:   #f2647b;
-  --accent2:      #8fb4d9;
-  --accent2-vis:  #b9a3dd;
-  --node-inactive:#8a9bb0;
-  --error:        #ff8a80;
-  --on-accent:    #232326;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -70,7 +46,7 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  transition: background 0.25s, color 0.25s;
+  line-height: 1.6;
 }
 
 /* Visually hidden, still announced by screen readers */
@@ -86,7 +62,6 @@ body {
 *:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* Hidden by default; toggled to flex on coarse pointers */
@@ -102,50 +77,36 @@ body {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Controls bar (top-right: theme + lang)
-   ═══════════════════════════════════════════════════════════ */
-#controls {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 999;
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.toggle-pill {
-  display: flex;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-.toggle-pill button {
-  font-family: var(--hand);
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 0.3rem 0.8rem;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  background: transparent;
-  color: var(--text-muted);
-  transition: background 0.2s, color 0.2s;
-}
-
-.toggle-pill button.active {
-  background: var(--accent);
-  color: #fff;
-}
-
-/* ═══════════════════════════════════════════════════════════
    Header
    ═══════════════════════════════════════════════════════════ */
 header {
   text-align: center;
-  padding: 2.5rem 1rem 1rem;
+  padding: 1rem;
+}
+
+/* Language links */
+.lang {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.lang button {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.95rem;
+  font-weight: 300;
+  color: var(--text-subtle);
+}
+
+.lang button:hover { color: var(--text); }
+
+.lang button[aria-pressed="true"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 header h1 {
@@ -170,36 +131,12 @@ header p {
 }
 
 .steps {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
   margin-bottom: 1.2rem;
-  flex-wrap: wrap;
+  padding-left: 1.5rem;
+  color: var(--text-muted);
 }
 
-.step {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0.8rem 1.2rem;
-  flex: 1;
-  min-width: 180px;
-  max-width: 240px;
-  text-align: center;
-}
-
-.step-num {
-  display: inline-block;
-  background: var(--accent);
-  color: #fff;
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  line-height: 28px;
-  font-weight: 700;
-  margin-bottom: 0.3rem;
-}
-
-.step-text { font-size: 1rem; color: var(--text-muted); }
+.steps a { color: var(--accent); }
 
 textarea {
   width: 100%;
@@ -212,12 +149,6 @@ textarea {
   font-family: monospace;
   font-size: 0.85rem;
   resize: vertical;
-  transition: border-color 0.3s;
-}
-
-textarea:focus {
-  outline: none;
-  border-color: var(--accent);
 }
 
 textarea::placeholder { color: var(--text-subtle); }
@@ -233,7 +164,7 @@ textarea::placeholder { color: var(--text-subtle); }
 button {
   font-family: var(--hand);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.6rem 2rem;
   border: 2px solid;
   border-radius: 8px;
@@ -354,10 +285,8 @@ button {
   font-size: 0.95rem;
 }
 
-.explainer dt { color: var(--text); font-weight: 700; }
+.explainer dt { color: var(--text); font-weight: 600; }
 .explainer dd { color: var(--text-muted); }
-/* Iansui has one weight, so Chinese <strong> takes a colour cue instead of bold. */
-:lang(zh) .explainer strong { color: var(--accent-ink); }
 
 /* ═══════════════════════════════════════════════════════════
    Charts
@@ -394,7 +323,7 @@ button {
 .stat-val {
   display: block;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent);
   line-height: 1.2;
 }
@@ -537,14 +466,11 @@ text.node-label {
   stroke-linejoin: round;
 }
 
-/* Step hyperlink */
-.step-text a { color: var(--accent); text-decoration: underline; }
-
 /* Share button */
 .btn-share {
   font-family: var(--hand);
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.3rem 0.8rem;
   border: none;
   border-radius: 20px;
@@ -568,7 +494,6 @@ text.node-label {
   z-index: 1000;
   color: var(--text);
   font-family: var(--hand);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
   max-width: 240px;
 }
 
@@ -579,7 +504,7 @@ text.node-label {
   display: block;
 }
 
-/* Search-driven fade & pulse */
+/* Search-driven fade */
 .friend-node, .orbit-link, .import-link, .node-label {
   transition: opacity 0.2s ease;
 }
@@ -588,19 +513,10 @@ text.node-label {
   opacity: 0.15;
 }
 
-@keyframes node-pulse {
-  0%   { filter: drop-shadow(0 0 0 var(--accent)); }
-  50%  { filter: drop-shadow(0 0 8px var(--accent)); }
-  100% { filter: drop-shadow(0 0 0 var(--accent)); }
-}
-
-.friend-node.highlight {
-  animation: node-pulse 1.4s ease-in-out infinite;
-}
-
 .friend-node:focus-visible {
   outline: none;
 }
+.friend-node.highlight .node-bg,
 .friend-node:focus-visible .node-bg {
   stroke: var(--text);
   stroke-width: 3;
@@ -629,12 +545,6 @@ text.node-label {
   color: var(--text);
   font-family: var(--hand);
   font-size: 1rem;
-  transition: border-color 0.2s;
-}
-
-#search-input:focus {
-  outline: none;
-  border-color: var(--accent);
 }
 
 #search-input::placeholder { color: var(--text-subtle); }
@@ -648,7 +558,7 @@ text.node-label {
 .btn-export {
   font-family: var(--hand);
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.45rem 1.2rem;
   border: 2px solid var(--border);
   border-radius: 8px;
@@ -701,7 +611,7 @@ tbody td {
 }
 
 tbody tr:hover { background: var(--bg-card); }
-tr.active-yes td:last-child { color: var(--accent); font-weight: 700; }
+tr.active-yes td:last-child { color: var(--accent); font-weight: 600; }
 tr.hidden { display: none; }
 
 .td-name { display: flex; align-items: center; gap: 0.5rem; }
@@ -745,7 +655,6 @@ footer a { color: var(--accent); }
   border-radius: 10px;
   font-size: 1rem;
   font-family: var(--hand);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s, transform 0.3s;
@@ -768,7 +677,6 @@ dialog.modal-card {
   padding: 1.5rem 2rem;
   max-width: 420px;
   width: 90%;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
   color: var(--text);
 }
 
@@ -811,22 +719,8 @@ dialog.modal-card select {
    Small-screen overrides
    ═══════════════════════════════════════════════════════════ */
 @media (max-width: 600px) {
-  #controls {
-    position: static;
-    justify-content: center;
-    padding: 0.6rem;
-    margin-top: 0.4rem;
-  }
-
-  header {
-    padding-top: 0.4rem;
-  }
-
   header h1 { font-size: 1.8rem; }
   header p  { font-size: 1rem; }
-
-  .step { min-width: 140px; padding: 0.6rem 0.8rem; }
-  .step-text { font-size: 0.9rem; }
 }
 
 @font-face {
@@ -838,14 +732,17 @@ dialog.modal-card select {
 }
 
 /* Iansui 1.012 (SIL OFL 1.1) is the Chinese hand. The subset covers the interface, Big5 level 1 and CJK punctuation.
-   Rarer characters fall back to Noto Sans TC. It has one weight, so bold Chinese keeps its colour, size or fill cue instead. */
+   Rarer characters fall back to Noto Sans TC. It has one weight, so Chinese is stressed by ink or size. The metrics match Shantell Sans. */
 @font-face {
   font-family: "Iansui";
   src: url("../fonts/Iansui-subset.woff2") format("woff2");
   font-weight: 300 800;
   font-style: normal;
   font-display: swap;
-  size-adjust: 95%;
+  size-adjust: 103.6%;
+  ascent-override: 98.46%;
+  descent-override: 30.89%;
+  line-gap-override: 0%;
   unicode-range: U+2E80-2FDF, U+3000-303F, U+3100-312F, U+31A0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF,
     U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
@@ -864,6 +761,16 @@ body {
   font-synthesis-weight: none;
 }
 
+/* Bold stops at 600. */
+h1, h2, h3, th, strong, .center-node text {
+  font-weight: 600;
+}
+
+/* Iansui has one weight, so on the Chinese page the Latin beside it stays light too. */
+:lang(zh) :is(h1, h2, h3, th, dt, strong, button, .stat-val, .center-node text) {
+  font-weight: 300;
+}
+
 button, input, select {
   font-variation-settings: inherit;
   font-synthesis-weight: inherit;
@@ -874,8 +781,6 @@ em, i, cite, dfn, var, address, .graph-hint {
 }
 
 /* Text on an ink fill uses the paper colour. */
-.toggle-pill button.active,
-.step-num,
 .btn-primary,
 .btn-share {
   color: var(--on-accent);
@@ -1020,11 +925,6 @@ dialog.modal-card #import-filter {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .friend-node.highlight {
-    animation: none !important;
-    filter: drop-shadow(0 0 4px var(--accent));
   }
 }
 

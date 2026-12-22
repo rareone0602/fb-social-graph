@@ -15,89 +15,63 @@
 
 <body>
 
-  <!-- Controls: theme + language -->
-  <div id="controls">
-    <div class="toggle-pill" id="theme-toggle">
-      <button id="btn-theme-dark" data-i18n="btnThemeDark">Dark</button>
-      <button id="btn-theme-light" data-i18n="btnThemeLight">Light</button>
-    </div>
-    <div class="toggle-pill" id="lang-toggle">
-      <button id="btn-en">EN</button>
-      <button id="btn-zh" class="active">中文</button>
-    </div>
-  </div>
-
-  <!-- Header -->
   <header>
-    <h1 data-i18n="title">FB Social Graph Visualiser</h1>
-    <p data-i18n="subtitle">Explore a ranking from your page source locally.</p>
+    <div class="lang">
+      <button type="button" id="btn-zh" lang="zh-TW">中文</button>
+      <button type="button" id="btn-en" lang="en">English</button>
+    </div>
+    <h1 data-i18n="title"></h1>
+    <p data-i18n="subtitle"></p>
   </header>
 
   <!-- Input -->
   <section class="input-section">
-    <div class="mobile-banner" id="mobile-banner" data-i18n="mobileBanner" hidden>
-      This tool needs a desktop browser to view Facebook's page source. Open it on your laptop to continue.
-    </div>
+    <div class="mobile-banner" id="mobile-banner" data-i18n="mobileBanner" hidden></div>
 
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-text"><span data-i18n="step1">Go to</span> <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">facebook.com</a></div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-text" data-i18n="step2">On desktop, press <strong>Ctrl+U</strong> (<strong>⌘+U</strong> on Mac) to view source</div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-text" data-i18n="step3"><strong>Select all</strong> &amp; paste below</div>
-      </div>
-      <div class="step">
-        <div class="step-num">4</div>
-        <div class="step-text" data-i18n="step4">(Optional) Ask friends to use this tool too, export their CSV, and import it below to see mutual connections</div>
-      </div>
-    </div>
+    <ol class="steps">
+      <li><span data-i18n="step1"></span> <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">facebook.com</a></li>
+      <li data-i18n="step2"></li>
+      <li data-i18n="step3"></li>
+      <li data-i18n="step4"></li>
+    </ol>
 
-    <label class="sr-only" for="source-input" data-i18n="sourceInputLabel">Facebook page source</label>
-    <textarea id="source-input" autocomplete="off" spellcheck="false" autocorrect="off" translate="no" data-i18n-placeholder="placeholder"
-      placeholder="Paste your Facebook page source here (Ctrl+V)..."></textarea>
+    <label class="sr-only" for="source-input" data-i18n="sourceInputLabel"></label>
+    <textarea id="source-input" autocomplete="off" spellcheck="false" autocorrect="off" translate="no" data-i18n-placeholder="placeholder"></textarea>
 
     <div class="btn-row">
-      <button class="btn-primary" id="btn-analyse" disabled data-i18n="btnAnalyse">Analyse</button>
-      <button class="btn-secondary" id="btn-clear" data-i18n="btnClear">Clear</button>
-      <label class="sr-only" for="csv-encoding" data-i18n="encoding">CSV encoding</label>
+      <button class="btn-primary" id="btn-analyse" disabled data-i18n="btnAnalyse"></button>
+      <button class="btn-secondary" id="btn-clear" data-i18n="btnClear"></button>
+      <label class="sr-only" for="csv-encoding" data-i18n="encoding"></label>
       <select id="csv-encoding">
         <option value="utf-8">UTF-8</option>
         <option value="big5">Big5</option>
         <option value="windows-1252">Windows-1252</option>
       </select>
-      <button class="btn-secondary" id="btn-import" data-i18n="btnImport">Import CSV</button>
+      <button class="btn-secondary" id="btn-import" data-i18n="btnImport"></button>
     </div>
     <input type="file" id="csv-file-input" accept=".csv" hidden>
 
     <details class="csv-sample">
-      <summary data-i18n="sampleCsvSummary">What's the file format?</summary>
-      <p class="csv-sample-intro" data-i18n="sampleCsvIntro">Two example rows from this app's CSV — same format your friends will export:</p>
+      <summary data-i18n="sampleCsvSummary"></summary>
+      <p class="csv-sample-intro" data-i18n="sampleCsvIntro"></p>
 <pre><code>Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active,Origin,Scope,Identity,Text Format
 1,"Alice",101,"Bob",102,0.4,100,YES,bootstrap,owner,id,escaped-v1
 2,"Alice",101,"Charlie",103,0.3,0,,bootstrap,owner,id,escaped-v1</code></pre>
     </details>
 
     <div class="error-msg" id="error-msg" role="alert"></div>
-    <div class="privacy-note" data-i18n="privacy">
-      Analysis runs locally. Exports and shared images contain personal data.
-    </div>
+    <div class="privacy-note" data-i18n="privacy"></div>
   </section>
 
   <!-- Explainer -->
   <section class="explainer">
-    <h3 data-i18n="explainerTitle">What do these numbers mean?</h3>
+    <h3 data-i18n="explainerTitle"></h3>
     <dl>
-      <dt data-i18n="scoreDt">Score (0–100)</dt>
+      <dt data-i18n="scoreDt"></dt>
       <dd data-i18n="scoreDd"></dd>
-      <dt data-i18n="rawDt">Raw Base</dt>
+      <dt data-i18n="rawDt"></dt>
       <dd data-i18n="rawDd"></dd>
-      <dt data-i18n="activeDt">Active</dt>
+      <dt data-i18n="activeDt"></dt>
       <dd data-i18n="activeDd"></dd>
     </dl>
   </section>
@@ -108,19 +82,19 @@
     <div class="graph-legend">
       <span>
         <span class="legend-dot legend-dot-solid" aria-hidden="true"></span>
-        <span data-i18n="graphLegendActive">Active</span>
+        <span data-i18n="graphLegendActive"></span>
       </span>
       <span>
         <span class="legend-dot legend-dot-hollow" aria-hidden="true"></span>
-        <span data-i18n="graphLegendInact">Inactive</span>
+        <span data-i18n="graphLegendInact"></span>
       </span>
-      <span data-i18n="unknownLegend">Dashed circle · unknown</span>
+      <span data-i18n="unknownLegend"></span>
       <span id="legend-import" hidden>
         <span class="legend-dot legend-dot-imported" aria-hidden="true"></span>
-        <span data-i18n="graphLegendImport">Imported edges</span>
+        <span data-i18n="graphLegendImport"></span>
       </span>
     </div>
-    <p class="graph-hint" data-i18n="graphHint">Tap a node to open the profile · drag to pin · zoom &amp; pan to explore</p>
+    <p class="graph-hint" data-i18n="graphHint"></p>
     <p class="privacy-note" id="import-status" role="status" hidden></p>
     <div id="contributors" class="contributors" hidden></div>
     <div id="chart-graph"></div>
@@ -131,12 +105,12 @@
 
   <!-- Search + Export -->
   <div id="table-controls">
-    <label class="sr-only" for="search-input" data-i18n="searchPlaceholder">Search friends</label>
-    <input type="text" id="search-input" autocomplete="off" spellcheck="false" placeholder="Search friends..." />
+    <label class="sr-only" for="search-input" data-i18n="searchPlaceholder"></label>
+    <input type="text" id="search-input" autocomplete="off" spellcheck="false" />
     <span id="search-count" aria-live="polite"></span>
-    <button class="btn-export" id="btn-export" data-i18n="btnExport">Export my CSV</button>
-    <button class="btn-export" id="btn-combined" data-i18n="btnCombined" hidden>Export all rankings</button>
-    <button class="btn-share" id="btn-share" data-i18n="btnShare">Share Graph</button>
+    <button class="btn-export" id="btn-export" data-i18n="btnExport"></button>
+    <button class="btn-export" id="btn-combined" data-i18n="btnCombined" hidden></button>
+    <button class="btn-share" id="btn-share" data-i18n="btnShare"></button>
   </div>
 
   <p id="export-note" data-i18n="exportNote" hidden></p>
@@ -148,23 +122,24 @@
 
   <!-- Import source-friend selection dialog -->
   <dialog id="import-modal" class="modal-card" aria-labelledby="import-modal-title">
-    <h3 id="import-modal-title" data-i18n="importModalTitle">Whose friend list is this?</h3>
-    <p id="import-modal-desc" data-i18n="importModalDesc">Select the friend who exported this CSV.</p>
-    <label class="sr-only" for="import-modal-select" data-i18n="importModalTitle">Source friend</label>
-    <label class="sr-only" for="import-filter" data-i18n="searchPlaceholder">Search friends</label>
+    <h3 id="import-modal-title" data-i18n="importModalTitle"></h3>
+    <p id="import-modal-desc" data-i18n="importModalDesc"></p>
+    <label class="sr-only" for="import-modal-select" data-i18n="importModalTitle"></label>
+    <label class="sr-only" for="import-filter" data-i18n="searchPlaceholder"></label>
     <input id="import-filter" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPlaceholder">
     <select id="import-modal-select"></select>
     <div id="option-pages"></div>
     <div class="modal-actions">
-      <button class="btn-primary" id="import-modal-confirm" data-i18n="importModalConfirm">Confirm</button>
-      <button class="btn-secondary" id="import-modal-cancel" data-i18n="importModalCancel">Cancel</button>
+      <button class="btn-primary" id="import-modal-confirm" data-i18n="importModalConfirm"></button>
+      <button class="btn-secondary" id="import-modal-cancel" data-i18n="importModalCancel"></button>
     </div>
   </dialog>
 
   <footer>
     <a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116" rel="noreferrer">phy</a> ·
     <a href="vendor/LICENSE-D3">D3 by Mike Bostock</a> ·
-    <a href="vendor/OFL-ShantellSans.txt">Shantell Sans</a>
+    <a href="vendor/OFL-ShantellSans.txt">Shantell Sans</a> ·
+    <a href="fonts/OFL-Iansui.txt">Iansui by ButTaiwan</a>
   </footer>
 
   <script src="vendor/d3-7.9.0.min.js"></script>

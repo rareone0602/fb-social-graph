@@ -272,16 +272,9 @@ share.addEventListener('click', async () => {
   }
 });
 
-function applyTheme(theme) {
-  for (const name of ['light', 'dark']) {
-    document.documentElement.classList.toggle('theme-' + name, theme === name);
-    byId('btn-theme-' + name).classList.toggle('active', theme === name);
-  }
-}
-
 function setLang(lang) {
   applyLang(lang);
-  for (const name of ['zh', 'en']) byId('btn-' + name).classList.toggle('active', name === lang);
+  for (const name of ['zh', 'en']) byId('btn-' + name).setAttribute('aria-pressed', name === lang);
   if (view) {
     renderView(view);
     renderTable(page);
@@ -290,19 +283,13 @@ function setLang(lang) {
   if (capture) share.textContent = t('capturing');
 }
 
-for (const [key, options, apply, fallback] of [
-  ['theme', ['light', 'dark'], applyTheme, matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'],
-  ['lang', ['zh', 'en'], setLang, 'zh'],
-]) {
-  const storageKey = 'fb-sg-' + key;
-  let saved;
-  try { saved = localStorage.getItem(storageKey); } catch { /* Storage is optional. */ }
-  apply(options.includes(saved) ? saved : fallback);
-  for (const value of options) {
-    byId('btn-' + (key === 'theme' ? 'theme-' : '') + value).addEventListener('click', () => {
-      apply(value);
-      try { localStorage.setItem(storageKey, value); } catch { /* Storage is optional. */ }
-    });
-  }
+let savedLang;
+try { savedLang = localStorage.getItem('fb-sg-lang'); } catch { /* Storage is optional. */ }
+setLang(savedLang === 'en' ? 'en' : 'zh');
+for (const lang of ['zh', 'en']) {
+  byId('btn-' + lang).addEventListener('click', () => {
+    setLang(lang);
+    try { localStorage.setItem('fb-sg-lang', lang); } catch { /* Storage is optional. */ }
+  });
 }
 byId('mobile-banner').hidden = !matchMedia('(pointer: coarse)').matches;

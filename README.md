@@ -31,7 +31,7 @@ The meanings of these features are unverified. A rank cannot establish friendshi
 
 The hosted page requests its own static files at startup. The local copy also works offline. Parsing, searching, rendering and export make no network requests. The app reads JSON as text, ignores source image and link URLs, and builds profile links only from numeric IDs. Opening a profile visits Facebook.
 
-Only language and theme preferences use local storage. Each analysis gets a new worker. Clear terminates it, closes the dialogue and discards the current graph, pending captures and imported rankings. It cannot recall an image already handed to a share sheet or remove files or clipboard contents.
+Only the language preference uses local storage. Light or dark follows your system. Each analysis gets a new worker. Clear terminates it, closes the dialogue and discards the current graph, pending captures and imported rankings. It cannot recall an image already handed to a share sheet or remove files or clipboard contents.
 
 - **Export my CSV** writes only your ranking.
 - **Export all rankings** also includes imported relationships, including people outside the displayed graph. Check consent before redistributing a file.
@@ -59,6 +59,6 @@ npm run smoke
 
 Edit the source in `js/`. To regenerate the committed `dist/app.js`, run `npm run build`. The build uses esbuild only during development. It embeds the worker code so every analysis can start a fresh worker without fetching scripts. The tests rebuild in memory and compare every byte with the shipped bundle.
 
-[Mike Bostock's D3 7.9.0](vendor/LICENSE-D3) comes from the npm distribution. [Shantell Sans](vendor/OFL-ShantellSans.txt) is the Latin subset from phy's style kit. The offline worker bundles [Acorn 8.17.0](vendor/LICENSE-Acorn) from the npm package's unmodified `dist/acorn.mjs`. The sources and licences are in `vendor/`.
+[Mike Bostock's D3 7.9.0](vendor/LICENSE-D3) comes from the npm distribution. [Shantell Sans](vendor/OFL-ShantellSans.txt) is the Latin subset from phy's style kit. [Iansui](fonts/OFL-Iansui.txt), by ButTaiwan, sets the Chinese and is also a subset. The offline worker bundles [Acorn 8.17.0](vendor/LICENSE-Acorn) from the npm package's unmodified `dist/acorn.mjs`. The sources and licences are in `vendor/` and `fonts/`.
 
 Thanks to Yuda and [GANSOONLEE](https://github.com/GANSOONLEE) for testing.
