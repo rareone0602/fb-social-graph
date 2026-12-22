@@ -35,7 +35,7 @@ Only the language preference uses local storage. Light or dark follows your syst
 
 - **Export my CSV** writes only your ranking.
 - **Export all rankings** also includes imported relationships, including people outside the displayed graph. Check consent before redistributing a file.
-- **Share graph** creates a PNG with visible names and links. It tries the native share sheet, the clipboard and then a download. Cancelling the share sheet ends the action.
+- **Share graph** creates a PNG with visible names and links, and a line saying what the scores cannot prove. It tries the native share sheet, the clipboard and then a download. Cancelling the share sheet ends the action.
 
 ## CSV format
 
@@ -58,6 +58,8 @@ npm run smoke
 ```
 
 Edit the source in `js/`. To regenerate the committed `dist/app.js`, run `npm run build`. The build uses esbuild only during development. It embeds the worker code so every analysis can start a fresh worker without fetching scripts. The tests rebuild in memory and compare every byte with the shipped bundle.
+
+The page is on the ruled sheet of phy's [style kit](https://github.com/rareone0602/phy_friends/tree/main/lib/style/site). `css/notebook.css` and `css/pencil.css` are the kit's files at `c6ba51c`, unedited except for the path to Shantell Sans. The page's own rules are in `css/style.css`. The kit draws its pencil marks with `data:` SVGs, so the content security policy allows `data:` for images and nothing else. `graphite.js` sets an inline style, which the policy blocks, so `index.html` contains its filter instead.
 
 [Mike Bostock's D3 7.9.0](vendor/LICENSE-D3) comes from the npm distribution. [Shantell Sans](vendor/OFL-ShantellSans.txt) is the Latin subset from phy's style kit. [Iansui](fonts/OFL-Iansui.txt), by ButTaiwan, sets the Chinese and is also a subset. The offline worker bundles [Acorn 8.17.0](vendor/LICENSE-Acorn) from the npm package's unmodified `dist/acorn.mjs`. The sources and licences are in `vendor/` and `fonts/`.
 

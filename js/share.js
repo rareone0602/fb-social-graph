@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 export async function shareGraph({ capture, signal, title, download, platform = navigator, Item = globalThis.ClipboardItem }) {
   if (signal.aborted) return;
   const blob = await capture(signal);
@@ -43,17 +45,21 @@ export function captureGraphAsPng(signal) {
   const bg = document.createElementNS(svg.namespaceURI, 'rect');
   bg.setAttribute('width', width);
   bg.setAttribute('height', height);
-  bg.setAttribute('fill', color('--bg-card'));
+  bg.setAttribute('fill', color('--paper'));
   clone.prepend(bg);
-  const title = document.createElementNS(svg.namespaceURI, 'text');
-  title.setAttribute('x', '50%');
-  title.setAttribute('y', '28');
-  title.setAttribute('text-anchor', 'middle');
-  title.setAttribute('fill', color('--accent'));
-  title.setAttribute('font-size', '18');
-  title.setAttribute('font-family', "'Shantell Sans','Iansui',sans-serif");
-  title.textContent = svg.getAttribute('aria-label');
-  clone.append(title);
+  function write(text, y, size) {
+    const line = document.createElementNS(svg.namespaceURI, 'text');
+    line.setAttribute('x', '24');
+    line.setAttribute('y', y);
+    line.setAttribute('fill', color('--ink'));
+    line.setAttribute('font-size', size);
+    line.setAttribute('font-family', "'Shantell Sans','Iansui',sans-serif");
+    line.textContent = text;
+    clone.append(line);
+  }
+  // The picture travels without the page, so the qualification goes with it.
+  write(svg.getAttribute('aria-label'), 32, 22);
+  write(t('qualification'), height - 16, 15);
   for (const el of clone.querySelectorAll('*')) {
     el.removeAttribute('style');
     for (const key of ['fill', 'stroke']) {
@@ -62,12 +68,12 @@ export function captureGraphAsPng(signal) {
     }
   }
   for (const el of clone.querySelectorAll('.node-label')) {
-    el.setAttribute('fill', color('--text'));
-    el.setAttribute('stroke', color('--bg-card'));
+    el.setAttribute('fill', color('--ink'));
+    el.setAttribute('stroke', color('--paper'));
     el.setAttribute('stroke-width', '3');
     el.setAttribute('paint-order', 'stroke fill');
     el.setAttribute('font-family', "'Shantell Sans','Iansui',sans-serif");
-    el.setAttribute('font-size', '9');
+    el.setAttribute('font-size', '12');
   }
   const xml = new XMLSerializer().serializeToString(clone);
   const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));

@@ -13,7 +13,7 @@ import { ambiguousConfigs, attackName, contactsBlock, inlineConfigs, source, inl
 import { readCSV } from '../js/csv.js';
 
 const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml', css: 'text/css', woff2: 'font/woff2' };
-const paths = new Set(['index.html', 'favicon.svg', 'css/style.css', 'vendor/d3-7.9.0.min.js',
+const paths = new Set(['index.html', 'favicon.svg', 'css/notebook.css', 'css/pencil.css', 'css/style.css', 'vendor/d3-7.9.0.min.js',
   'vendor/ShantellSans-Latin.woff2', 'fonts/Iansui-subset.woff2', 'dist/app.js']);
 const violations = [];
 let offline = false;
@@ -66,6 +66,7 @@ function event({ id, result, error, method, params }) {
     else pending.get(id)?.resolve(result);
   } else if (method === 'Network.requestWillBeSent') {
     const { url } = params.request;
+    if (url.startsWith('data:image/svg+xml')) return;
     if (offline && /^https?:/.test(url)) violations.push('request after startup ' + url);
     if (offline && (url.startsWith('blob:null/') || url.startsWith('blob:file:') ||
         (url.startsWith(local) && paths.has(url.slice(local.length))))) return;
@@ -190,7 +191,7 @@ try {
   const imported = header + `1,A,1,Owner,${owner},0,100,YES\n2,A,1,A,2,,89,\n1,A,2,A,1,,97,NO\n2,A,2,Other,999,,75,`;
   await evaluate(`importText(${JSON.stringify(imported)})`);
   await waitFor("document.querySelectorAll('.import-link').length === 2");
-  assert.equal(await evaluate("document.querySelector('#stats-bar .stat:last-child .stat-val').textContent"), 'Yes');
+  assert.equal(await evaluate("document.querySelector('#stats-bar .stat:last-child .stat-val').textContent"), 'yes');
   assert.equal(await evaluate("Array.from(document.querySelectorAll('.import-link')).every(n => n.__data__.sourceNode !== n.__data__.targetNode)"), true);
   assert.equal(await evaluate("document.querySelectorAll('.contributor-chip').length"), 2);
   await evaluate("click('btn-export'); click('btn-combined')");
@@ -237,7 +238,7 @@ try {
   await sleep(250);
   assert.equal(await evaluate(`!el('import-modal').open && !el('source-input').value && !el('search-input').value &&
     !el('import-modal-select').options.length && !el('contributors').childNodes.length && !el('toast').textContent &&
-    !document.querySelector('svg,tbody,.d3-tooltip') && !document.body.textContent.includes('Contact 130') && !live.size`), true);
+    !document.querySelector('main svg,tbody,.d3-tooltip') && !document.body.textContent.includes('Contact 130') && !live.size`), true);
   console.log('PASS native and clipboard denial, PNG download, simulation disposal, modal and resize cleanup');
 
   async function expectRejection(text, reason) {
@@ -245,7 +246,7 @@ try {
     await waitFor("!!el('error-msg').textContent || !!document.querySelector('tbody')");
     assert.match(await evaluate("el('error-msg').textContent"), reason);
     await evaluate("click('btn-export'); click('btn-combined')");
-    assert.equal(await evaluate("!document.querySelector('svg,tbody') && !el('contributors').childNodes.length"), true);
+    assert.equal(await evaluate("!document.querySelector('main svg,tbody') && !el('contributors').childNodes.length"), true);
     assert.deepEqual(await evaluate('effects'), { share: 1, clipboard: 1, download: 1 });
   }
   for (const id of ['"701"', '/* viewer */ 701', '// viewer\n 701']) {
@@ -274,7 +275,7 @@ try {
   await evaluate(`analyseSource(${JSON.stringify(measurements(0.564))})`);
   await waitFor("document.querySelectorAll('tbody tr').length === 2");
   assert.equal(await evaluate("document.querySelector('tbody tr').dataset.id"), '701');
-  assert.equal(await evaluate("document.querySelector('tbody tr td:last-child').textContent"), 'No');
+  assert.equal(await evaluate("document.querySelector('tbody tr td:last-child').textContent"), 'no');
   console.log('PASS visible owner text ignored, overflow and underflow rejected, exact threshold marked No');
 
   await evaluate(`analyseSource(${JSON.stringify(source())})`);
@@ -315,7 +316,7 @@ try {
   `);
   await until(() => destroyed.has(capturing.targetId), 'termination after Clear');
   assert.deepEqual(await evaluate('effects'), { share: 0, clipboard: 0, download: 0 });
-  assert.equal(await evaluate("!live.size && !document.querySelector('svg,tbody') && !el('toast').textContent"), true);
+  assert.equal(await evaluate("!live.size && !document.querySelector('main svg,tbody') && !el('toast').textContent"), true);
   console.log('PASS stalled worker termination, legacy confirmation and no late share, clipboard or download after Clear');
 
   await evaluate(`analyseSource(${JSON.stringify(source('777', 50))})`);

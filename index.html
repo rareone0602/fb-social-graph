@@ -3,143 +3,164 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark">
   <meta name="google-site-verification" content="h5SaLSUdeMr-AIU2HVqEDPXGFZzYNxEpsn0pO_3c0Oo" />
   <title>FB 社交圖譜視覺化</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/notebook.css">
+  <link rel="stylesheet" href="css/pencil.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
 
+  <!-- The filter from the kit's graphite.js, written out because the CSP blocks the script's inline style. -->
+  <svg class="defs" width="0" height="0" aria-hidden="true">
+    <filter id="graphite" x="-2%" y="-20%" width="104%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.1" result="grain"/>
+      <feComposite in="SourceGraphic" in2="grain" operator="in" result="g"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="2" result="w"/>
+      <feDisplacementMap in="g" in2="w" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
   <header>
-    <div class="lang">
-      <button type="button" id="btn-zh" lang="zh-TW">中文</button>
-      <button type="button" id="btn-en" lang="en">English</button>
-    </div>
     <h1 data-i18n="title"></h1>
-    <p data-i18n="subtitle"></p>
+    <p class="intro"><span data-i18n="subtitle"></span> <strong data-i18n="qualification"></strong></p>
+    <nav>
+      <button type="button" class="btn quiet" id="btn-zh" lang="zh-TW">中文</button>
+      <button type="button" class="btn quiet" id="btn-en" lang="en">English</button>
+    </nav>
   </header>
 
-  <!-- Input -->
-  <section class="input-section">
-    <div class="mobile-banner" id="mobile-banner" data-i18n="mobileBanner" hidden></div>
+  <main>
+    <!-- Input -->
+    <section class="doc">
+      <p class="note" id="mobile-banner" data-i18n="mobileBanner" hidden></p>
 
-    <ol class="steps">
-      <li><span data-i18n="step1"></span> <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">facebook.com</a></li>
-      <li data-i18n="step2"></li>
-      <li data-i18n="step3"></li>
-      <li data-i18n="step4"></li>
-    </ol>
+      <ol>
+        <li><span data-i18n="step1"></span> <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">facebook.com</a></li>
+        <li data-i18n="step2"></li>
+        <li data-i18n="step3"></li>
+        <li data-i18n="step4"></li>
+      </ol>
 
-    <label class="sr-only" for="source-input" data-i18n="sourceInputLabel"></label>
-    <textarea id="source-input" autocomplete="off" spellcheck="false" autocorrect="off" translate="no" data-i18n-placeholder="placeholder"></textarea>
+      <div class="row">
+        <label for="source-input" data-i18n="sourceInputLabel"></label>
+        <textarea class="field paste" id="source-input" autocomplete="off" spellcheck="false" autocorrect="off" translate="no" data-i18n-placeholder="placeholder"></textarea>
+        <p class="error" id="error-msg" role="alert"></p>
+      </div>
 
-    <div class="btn-row">
-      <button class="btn-primary" id="btn-analyse" disabled data-i18n="btnAnalyse"></button>
-      <button class="btn-secondary" id="btn-clear" data-i18n="btnClear"></button>
-      <label class="sr-only" for="csv-encoding" data-i18n="encoding"></label>
-      <select id="csv-encoding">
-        <option value="utf-8">UTF-8</option>
-        <option value="big5">Big5</option>
-        <option value="windows-1252">Windows-1252</option>
-      </select>
-      <button class="btn-secondary" id="btn-import" data-i18n="btnImport"></button>
-    </div>
-    <input type="file" id="csv-file-input" accept=".csv" hidden>
+      <div class="actions">
+        <button class="btn" id="btn-analyse" disabled data-i18n="btnAnalyse"></button>
+        <button class="btn quiet" id="btn-clear" data-i18n="btnClear"></button>
+        <button class="btn quiet" id="btn-import" data-i18n="btnImport"></button>
+        <label class="sr-only" for="csv-encoding" data-i18n="encoding"></label>
+        <select class="field" id="csv-encoding">
+          <option value="utf-8">UTF-8</option>
+          <option value="big5">Big5</option>
+          <option value="windows-1252">Windows-1252</option>
+        </select>
+      </div>
+      <input type="file" id="csv-file-input" accept=".csv" hidden>
 
-    <details class="csv-sample">
-      <summary data-i18n="sampleCsvSummary"></summary>
-      <p class="csv-sample-intro" data-i18n="sampleCsvIntro"></p>
+      <div class="small">
+        <p data-i18n="privacy"></p>
+        <details>
+          <summary data-i18n="sampleCsvSummary"></summary>
+          <p data-i18n="sampleCsvIntro"></p>
 <pre><code>Rank,From Name,From ID,To Name,To ID,Raw Base,Score (0-100),Active,Origin,Scope,Identity,Text Format
 1,"Alice",101,"Bob",102,0.4,100,YES,bootstrap,owner,id,escaped-v1
 2,"Alice",101,"Charlie",103,0.3,0,,bootstrap,owner,id,escaped-v1</code></pre>
-    </details>
+        </details>
+      </div>
+    </section>
 
-    <div class="error-msg" id="error-msg" role="alert"></div>
-    <div class="privacy-note" data-i18n="privacy"></div>
-  </section>
+    <!-- Explainer -->
+    <section class="doc">
+      <h2 data-i18n="explainerTitle"></h2>
+      <dl class="terms">
+        <dt data-i18n="scoreDt"></dt>
+        <dd data-i18n="scoreDd"></dd>
+        <dt data-i18n="rawDt"></dt>
+        <dd data-i18n="rawDd"></dd>
+        <dt data-i18n="activeDt"></dt>
+        <dd data-i18n="activeDd"></dd>
+      </dl>
+    </section>
 
-  <!-- Explainer -->
-  <section class="explainer">
-    <h3 data-i18n="explainerTitle"></h3>
-    <dl>
-      <dt data-i18n="scoreDt"></dt>
-      <dd data-i18n="scoreDd"></dd>
-      <dt data-i18n="rawDt"></dt>
-      <dd data-i18n="rawDd"></dd>
-      <dt data-i18n="activeDt"></dt>
-      <dd data-i18n="activeDd"></dd>
-    </dl>
-  </section>
+    <div id="results" hidden>
+      <!-- D3 affinity orbit graph, with the summary in the margin beside it -->
+      <section class="doc" id="graph-section">
+        <h2 id="graph-title"></h2>
+        <p class="note"><span class="mark arrow" aria-hidden="true"></span> <span data-i18n="qualification"></span></p>
+        <div class="plate">
+          <div id="chart-graph"></div>
+          <div id="charts"></div>
+        </div>
+        <div class="small">
+          <p class="legend">
+            <span><span class="dot dot-solid" aria-hidden="true"></span> <span data-i18n="graphLegendActive"></span></span>
+            <span><span class="dot dot-hollow" aria-hidden="true"></span> <span data-i18n="graphLegendInact"></span></span>
+            <span><span class="dot dot-unknown" aria-hidden="true"></span> <span data-i18n="unknownLegend"></span></span>
+            <span id="legend-import" hidden><span class="dash" aria-hidden="true"></span> <span data-i18n="graphLegendImport"></span></span>
+          </p>
+          <p data-i18n="graphHint"></p>
+          <p id="import-status" role="status" hidden></p>
+          <div id="contributors" hidden></div>
+        </div>
+        <div class="actions"><button class="btn quiet" id="btn-share" data-i18n="btnShare"></button></div>
+      </section>
 
-  <!-- D3 affinity orbit graph (hero piece — shown first) -->
-  <section id="graph-section">
-    <h2 id="graph-title"></h2>
-    <div class="graph-legend">
-      <span>
-        <span class="legend-dot legend-dot-solid" aria-hidden="true"></span>
-        <span data-i18n="graphLegendActive"></span>
-      </span>
-      <span>
-        <span class="legend-dot legend-dot-hollow" aria-hidden="true"></span>
-        <span data-i18n="graphLegendInact"></span>
-      </span>
-      <span data-i18n="unknownLegend"></span>
-      <span id="legend-import" hidden>
-        <span class="legend-dot legend-dot-imported" aria-hidden="true"></span>
-        <span data-i18n="graphLegendImport"></span>
-      </span>
+      <!-- Ranked table, search and export -->
+      <section class="doc">
+        <h2 id="table-title"></h2>
+        <div class="actions">
+          <label class="sr-only" for="search-input" data-i18n="searchPlaceholder"></label>
+          <input class="field" type="text" id="search-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPlaceholder">
+          <span id="search-count" aria-live="polite"></span>
+          <button class="btn quiet" id="btn-export" data-i18n="btnExport"></button>
+          <button class="btn quiet" id="btn-combined" data-i18n="btnCombined" hidden></button>
+        </div>
+        <p class="small" data-i18n="exportNote"></p>
+        <div id="table-container"></div>
+      </section>
     </div>
-    <p class="graph-hint" data-i18n="graphHint"></p>
-    <p class="privacy-note" id="import-status" role="status" hidden></p>
-    <div id="contributors" class="contributors" hidden></div>
-    <div id="chart-graph"></div>
-  </section>
+  </main>
 
-  <!-- Summary and feature counts -->
-  <div id="charts"></div>
-
-  <!-- Search + Export -->
-  <div id="table-controls">
-    <label class="sr-only" for="search-input" data-i18n="searchPlaceholder"></label>
-    <input type="text" id="search-input" autocomplete="off" spellcheck="false" />
-    <span id="search-count" aria-live="polite"></span>
-    <button class="btn-export" id="btn-export" data-i18n="btnExport"></button>
-    <button class="btn-export" id="btn-combined" data-i18n="btnCombined" hidden></button>
-    <button class="btn-share" id="btn-share" data-i18n="btnShare"></button>
-  </div>
-
-  <p id="export-note" data-i18n="exportNote" hidden></p>
-
-  <!-- Ranked table -->
-  <div id="table-container"></div>
-
-  <div id="toast" role="status"></div>
+  <div id="toast" class="hand" role="status"></div>
 
   <!-- Import source-friend selection dialog -->
-  <dialog id="import-modal" class="modal-card" aria-labelledby="import-modal-title">
-    <h3 id="import-modal-title" data-i18n="importModalTitle"></h3>
-    <p id="import-modal-desc" data-i18n="importModalDesc"></p>
-    <label class="sr-only" for="import-modal-select" data-i18n="importModalTitle"></label>
-    <label class="sr-only" for="import-filter" data-i18n="searchPlaceholder"></label>
-    <input id="import-filter" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPlaceholder">
-    <select id="import-modal-select"></select>
-    <div id="option-pages"></div>
-    <div class="modal-actions">
-      <button class="btn-primary" id="import-modal-confirm" data-i18n="importModalConfirm"></button>
-      <button class="btn-secondary" id="import-modal-cancel" data-i18n="importModalCancel"></button>
+  <dialog id="import-modal" aria-labelledby="import-modal-title">
+    <div class="doc">
+      <h3 id="import-modal-title" data-i18n="importModalTitle"></h3>
+      <p id="import-modal-desc" data-i18n="importModalDesc"></p>
+      <div>
+        <label class="sr-only" for="import-filter" data-i18n="searchPlaceholder"></label>
+        <input class="field" id="import-filter" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPlaceholder">
+        <label class="sr-only" for="import-modal-select" data-i18n="importModalTitle"></label>
+        <select class="field" id="import-modal-select"></select>
+        <div id="option-pages"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="import-modal-confirm" data-i18n="importModalConfirm"></button>
+        <button class="btn quiet" id="import-modal-cancel" data-i18n="importModalCancel"></button>
+      </div>
     </div>
   </dialog>
 
   <footer>
-    <a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116" rel="noreferrer">phy</a> ·
-    <a href="vendor/LICENSE-D3">D3 by Mike Bostock</a> ·
-    <a href="vendor/OFL-ShantellSans.txt">Shantell Sans</a> ·
-    <a href="fonts/OFL-Iansui.txt">Iansui by ButTaiwan</a>
+    <ul>
+      <li><a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116" rel="noreferrer"><span class="signature"><span class="words">phy</span></span></a></li>
+      <li><a href="vendor/LICENSE-D3">D3 by Mike Bostock</a></li>
+      <li><a href="vendor/OFL-ShantellSans.txt">Shantell Sans</a></li>
+      <li><a href="fonts/OFL-Iansui.txt">Iansui by ButTaiwan</a></li>
+    </ul>
   </footer>
 
   <script src="vendor/d3-7.9.0.min.js"></script>

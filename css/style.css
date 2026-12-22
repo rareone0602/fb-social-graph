@@ -1,738 +1,7 @@
-:root {
-  color-scheme: light;
-  --bg:           #faf8f2;
-  --bg-card:      #fffefa;
-  --bg-input:     #ffffff;
-  --border:       #8c897f;
-  --border-sub:   #dcd8cc;
-  --text:         #2b2b2e;
-  --text-muted:   #505055;
-  --text-subtle:  #66666b;
-  --accent:       #2b2b2e;
-  --accent-hover: #111113;
-  --accent2:      #2c5d8a;
-  --node-inactive:#5f7690;
-  --error:        #b3261e;
-  --on-accent:    #faf8f2;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg:           #232326;
-    --bg-card:      #2c2c30;
-    --bg-input:     #1d1d20;
-    --border:       #807d75;
-    --border-sub:   #424247;
-    --text:         #f2efe6;
-    --text-muted:   #cfcbc0;
-    --text-subtle:  #aaa69d;
-    --accent:       #f2efe6;
-    --accent-hover: #ffffff;
-    --accent2:      #8fb4d9;
-    --node-inactive:#8a9bb0;
-    --error:        #ff8a80;
-    --on-accent:    #232326;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Base
-   ═══════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  font-family: var(--hand);
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  line-height: 1.6;
-}
-
-/* Visually hidden, still announced by screen readers */
-.sr-only {
-  position: absolute;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0,0,0,0);
-  white-space: nowrap; border: 0;
-}
-
-/* Visible focus ring for keyboard users */
-*:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Hidden by default; toggled to flex on coarse pointers */
-.mobile-banner {
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
-  border: 1px solid var(--accent);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 0.8rem 1rem;
-  margin-bottom: 1rem;
-  font-size: 0.95rem;
-  text-align: center;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Header
-   ═══════════════════════════════════════════════════════════ */
-header {
-  text-align: center;
-  padding: 1rem;
-}
-
-/* Language links */
-.lang {
-  display: flex;
-  gap: 1rem;
-  justify-content: flex-end;
-  margin-bottom: 0.5rem;
-}
-
-.lang button {
-  padding: 0;
-  border: none;
-  background: none;
-  font-size: 0.95rem;
-  font-weight: 300;
-  color: var(--text-subtle);
-}
-
-.lang button:hover { color: var(--text); }
-
-.lang button[aria-pressed="true"] {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-header h1 {
-  font-size: 2.4rem;
-  color: var(--accent);
-  letter-spacing: 1px;
-}
-
-header p {
-  font-size: 1.15rem;
-  color: var(--text-muted);
-  margin-top: 0.3rem;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Input section
-   ═══════════════════════════════════════════════════════════ */
-.input-section {
-  max-width: 820px;
-  margin: 1.5rem auto;
-  padding: 0 1rem;
-}
-
-.steps {
-  margin-bottom: 1.2rem;
-  padding-left: 1.5rem;
-  color: var(--text-muted);
-}
-
-.steps a { color: var(--accent); }
-
-textarea {
-  width: 100%;
-  height: 180px;
-  background: var(--bg-input);
-  color: var(--text);
-  border: 2px dashed var(--border);
-  border-radius: 10px;
-  padding: 1rem;
-  font-family: monospace;
-  font-size: 0.85rem;
-  resize: vertical;
-}
-
-textarea::placeholder { color: var(--text-subtle); }
-
-.btn-row {
-  flex-wrap: wrap;
-  display: flex;
-  gap: 0.8rem;
-  margin-top: 0.8rem;
-  justify-content: center;
-}
-
-button {
-  font-family: var(--hand);
-  font-size: 1.2rem;
-  font-weight: 600;
-  padding: 0.6rem 2rem;
-  border: 2px solid;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-.btn-primary:hover { background: var(--accent-hover); }
-
-.btn-primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background: transparent;
-  border-color: var(--border);
-  color: var(--text-muted);
-}
-
-.btn-secondary:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.error-msg {
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  border-radius: 8px;
-  padding: 0.8rem 1rem;
-  margin-top: 1rem;
-  display: none;
-}
-
-.privacy-note {
-  text-align: center;
-  color: var(--text-subtle);
-  font-size: 0.85rem;
-  padding: 1rem;
-  margin-top: 0.5rem;
-}
-
-/* Sample-CSV expander shown next to Import CSV */
-.csv-sample {
-  margin: 0.8rem auto 0;
-  max-width: 780px;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
-.csv-sample summary {
-  cursor: pointer;
-  display: inline-block;
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
-  color: var(--text-muted);
-}
-
-.csv-sample summary:hover {
-  color: var(--accent);
-}
-
-.csv-sample[open] summary {
-  color: var(--accent);
-  margin-bottom: 0.4rem;
-}
-
-.csv-sample-intro {
-  margin: 0.4rem 0 0.4rem;
-  color: var(--text-muted);
-}
-
-.csv-sample pre {
-  background: var(--bg-input);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.7rem 0.9rem;
-  overflow-x: auto;
-  margin: 0;
-}
-
-.csv-sample code {
-  font-family: monospace;
-  font-size: 0.8rem;
-  color: var(--text);
-  white-space: pre;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Explainer
-   ═══════════════════════════════════════════════════════════ */
-.explainer {
-  max-width: 820px;
-  margin: 0 auto 1rem;
-  padding: 1.2rem 1.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-.explainer h3 {
-  color: var(--accent);
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
-}
-
-.explainer dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.3rem 1rem;
-  font-size: 0.95rem;
-}
-
-.explainer dt { color: var(--text); font-weight: 600; }
-.explainer dd { color: var(--text-muted); }
-
-/* ═══════════════════════════════════════════════════════════
-   Charts
-   ═══════════════════════════════════════════════════════════ */
-#charts {
-  max-width: 1200px;
-  margin: 2rem auto;
-  padding: 0 1rem;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Stats bar
-   ═══════════════════════════════════════════════════════════ */
-.stats-bar {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin: 0.5rem 0 1.5rem;
-}
-
-.stat {
-  background: var(--bg-card);
-  border: 1px solid var(--border-sub);
-  border-radius: 10px;
-  padding: 0.9rem 1.6rem;
-  text-align: center;
-  min-width: 140px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.stat-val {
-  display: block;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--accent);
-  line-height: 1.2;
-}
-
-.stat-label {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  letter-spacing: 0.3px;
-}
-
-.stat-mutual {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
-}
-
-/* ═══════════════════════════════════════════════════════════
-   D3 Graph section
-   ═══════════════════════════════════════════════════════════ */
-#graph-section {
-  max-width: 900px;
-  margin: 0 auto 2rem;
-  padding: 0 1rem;
-  display: none;
-}
-
-#graph-section h2 {
-  color: var(--accent);
-  font-size: 1.5rem;
-  margin-bottom: 1rem;
-}
-
-#chart-graph {
-  background: var(--bg-card);
-  border: 1px solid var(--border-sub);
-  border-radius: 12px;
-  overflow: hidden;
-  width: 100%;
-}
-
-.graph-legend {
-  display: flex;
-  gap: 1.5rem;
-  margin-bottom: 0.4rem;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  flex-wrap: wrap;
-}
-
-.legend-dot {
-  display: inline-block;
-  width: 12px; height: 12px;
-  border-radius: 50%;
-  margin-right: 4px;
-  vertical-align: middle;
-}
-
-.legend-dot-solid {
-  background: var(--accent);
-  border: 2px solid var(--accent);
-}
-
-.legend-dot-hollow {
-  background: transparent;
-  border: 2px solid var(--node-inactive);
-}
-
-.legend-dot-imported {
-  background: transparent;
-  border: 2px dashed var(--accent2);
-}
-
-.graph-hint {
-  font-size: 0.85rem;
-  color: var(--text-subtle);
-  margin: 0 0 0.6rem;
-}
-
-/* Contributor chip strip — surfaces the imported-edges feature */
-.contributors {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin: 0 0 0.8rem;
-  padding: 0.6rem 0.8rem;
-  background: color-mix(in srgb, var(--accent2) 8%, var(--bg-card));
-  border: 1px dashed var(--accent2);
-  border-radius: 10px;
-  align-items: center;
-}
-
-.contributors-label {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  margin-right: 0.4rem;
-}
-
-.contributor-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
-  font-size: 0.85rem;
-  color: var(--text);
-}
-
-.contributor-chip .chip-count {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  margin-left: 0.2rem;
-}
-
-.contributor-chip .chip-remove {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 0 0.2rem;
-  font-size: 1rem;
-  line-height: 1;
-  border-radius: 50%;
-  transition: color 0.15s, background 0.15s;
-}
-
-.contributor-chip .chip-remove:hover {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-/* Name labels on D3 nodes — halo stroke for readability on any background */
-text.node-label {
-  font-family: var(--hand);
-  font-size: 9px;
-  fill: var(--text);
-  paint-order: stroke fill;
-  stroke: var(--bg-card);
-  stroke-width: 3px;
-  stroke-linejoin: round;
-}
-
-/* Share button */
-.btn-share {
-  font-family: var(--hand);
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: 0.3rem 0.8rem;
-  border: none;
-  border-radius: 20px;
-  cursor: pointer;
-  background: var(--accent);
-  color: #fff;
-  transition: background 0.2s;
-  white-space: nowrap;
-}
-.btn-share:hover { background: var(--accent-hover); }
-
-.d3-tooltip {
-  position: fixed;
-  display: none;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 0.85rem;
-  pointer-events: none;
-  z-index: 1000;
-  color: var(--text);
-  font-family: var(--hand);
-  max-width: 240px;
-}
-
-/* Don't let pinch / two-finger pan scroll the page when the user is
-   interacting with the orbit. */
-#chart-graph svg {
-  touch-action: none;
-  display: block;
-}
-
-/* Search-driven fade */
-.friend-node, .orbit-link, .import-link, .node-label {
-  transition: opacity 0.2s ease;
-}
-
-.friend-node.faded, .orbit-link.faded, .import-link.faded, .node-label.faded {
-  opacity: 0.15;
-}
-
-.friend-node:focus-visible {
-  outline: none;
-}
-.friend-node.highlight .node-bg,
-.friend-node:focus-visible .node-bg {
-  stroke: var(--text);
-  stroke-width: 3;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Search bar + Export
-   ═══════════════════════════════════════════════════════════ */
-#table-controls {
-  max-width: 900px;
-  margin: 0 auto 0.6rem;
-  padding: 0 1rem;
-  display: none;
-  gap: 0.8rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-#search-input {
-  flex: 1;
-  min-width: 200px;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-family: var(--hand);
-  font-size: 1rem;
-}
-
-#search-input::placeholder { color: var(--text-subtle); }
-
-#search-count {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  white-space: nowrap;
-}
-
-.btn-export {
-  font-family: var(--hand);
-  font-size: 1rem;
-  font-weight: 600;
-  padding: 0.45rem 1.2rem;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-  background: transparent;
-  color: var(--text-muted);
-  transition: all 0.2s;
-}
-
-.btn-export:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Table
-   ═══════════════════════════════════════════════════════════ */
-#table-container {
-  max-width: 900px;
-  margin: 0 auto 3rem;
-  padding: 0 1rem;
-}
-
-#table-container h2 {
-  color: var(--accent);
-  margin-bottom: 0.8rem;
-  font-size: 1.5rem;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-
-thead th {
-  background: var(--bg-card);
-  padding: 0.6rem 0.8rem;
-  text-align: left;
-  border-bottom: 2px solid var(--border);
-  position: sticky;
-  top: 0;
-  color: var(--text);
-}
-
-tbody td {
-  padding: 0.45rem 0.8rem;
-  border-bottom: 1px solid var(--border-sub);
-  color: var(--text);
-}
-
-tbody tr:hover { background: var(--bg-card); }
-tr.active-yes td:last-child { color: var(--accent); font-weight: 600; }
-tr.hidden { display: none; }
-
-.td-name { display: flex; align-items: center; gap: 0.5rem; }
-
-.profile-link {
-  color: var(--text);
-  text-decoration: none;
-  transition: color 0.15s;
-}
-
-.profile-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Footer
-   ═══════════════════════════════════════════════════════════ */
-footer {
-  text-align: center;
-  padding: 1.5rem;
-  color: var(--text-subtle);
-  font-size: 0.85rem;
-  border-top: 1px solid var(--border-sub);
-}
-
-footer a { color: var(--accent); }
-
-/* ═══════════════════════════════════════════════════════════
-   Toast notification
-   ═══════════════════════════════════════════════════════════ */
-#toast {
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 0.7rem 1.4rem;
-  border-radius: 10px;
-  font-size: 1rem;
-  font-family: var(--hand);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s, transform 0.3s;
-  z-index: 9999;
-  white-space: nowrap;
-}
-#toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-  pointer-events: auto;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Import dialog
-   ═══════════════════════════════════════════════════════════ */
-dialog.modal-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 1.5rem 2rem;
-  max-width: 420px;
-  width: 90%;
-  color: var(--text);
-}
-
-dialog.modal-card::backdrop {
-  background: rgba(0, 0, 0, 0.55);
-}
-
-dialog.modal-card h3 {
-  color: var(--accent);
-  font-size: 1.3rem;
-  margin-bottom: 0.5rem;
-}
-
-dialog.modal-card p {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-  line-height: 1.4;
-}
-
-dialog.modal-card select {
-  width: 100%;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-family: var(--hand);
-  font-size: 1rem;
-  margin-bottom: 1rem;
-}
-
-.modal-actions {
-  display: flex;
-  gap: 0.8rem;
-  justify-content: flex-end;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   Small-screen overrides
-   ═══════════════════════════════════════════════════════════ */
-@media (max-width: 600px) {
-  header h1 { font-size: 1.8rem; }
-  header p  { font-size: 1rem; }
-}
-
-@font-face {
-  font-family: "Shantell Sans";
-  src: url("../vendor/ShantellSans-Latin.woff2") format("woff2");
-  font-weight: 300 800;
-  font-style: normal;
-  font-display: swap;
-}
+/* What this page adds to the house kit (notebook.css, then pencil.css). */
 
 /* Iansui 1.012 (SIL OFL 1.1) is the Chinese hand. The subset covers the interface, Big5 level 1 and CJK punctuation.
-   Rarer characters fall back to Noto Sans TC. It has one weight, so Chinese is stressed by ink or size. The metrics match Shantell Sans. */
+   Rarer characters fall back to Noto Sans TC. The metrics match Shantell Sans, so both sit on the same rules. */
 @font-face {
   font-family: "Iansui";
   src: url("../fonts/Iansui-subset.woff2") format("woff2");
@@ -747,186 +16,179 @@ dialog.modal-card select {
     U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
+/* The names that graph.js draws with, in the kit's inks. Imported links are the only data color. */
 :root {
-  --hand: "Shantell Sans", "Iansui", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --informal: 50;
+  --accent: var(--ink);
+  --accent2: #1777a4;
+  --node-inactive: var(--ink-2);
+  --border: var(--ink-2);
+  --bg-card: var(--paper);
+  --on-accent: var(--paper);
 }
 
-/* Text is light by default, bold means more pencil pressure, and there are no italics. */
-body {
-  font-weight: 300;
-  font-variation-settings: "INFM" var(--informal);
-  font-synthesis-style: none;
-  font-synthesis-weight: none;
+@media screen and (prefers-color-scheme: dark) {
+  :root { --accent2: #1d97cf; }
 }
 
-/* Bold stops at 600. */
-h1, h2, h3, th, strong, .center-node text {
-  font-weight: 600;
+[hidden] { display: none !important; }
+
+.defs { position: absolute; }
+
+/* Hidden from view and read by screen readers. */
+.sr-only, .doc .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* Iansui has one weight, so on the Chinese page the Latin beside it stays light too. */
-:lang(zh) :is(h1, h2, h3, th, dt, strong, button, .stat-val, .center-node text) {
-  font-weight: 300;
+/* A short Chinese line breaks at its punctuation, since balancing it can split a word. */
+.intro, .note { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* The qualification takes its own rule, in the darker ink. */
+.intro strong { display: block; font-weight: inherit; color: var(--ink); }
+
+/* The language in use has the ring. */
+header nav { display: flex; column-gap: 2em; }
+header nav .btn.quiet { background: none; text-decoration: none; }
+header nav [aria-pressed="true"] { color: var(--ink); }
+header nav [aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  inset: -1px -16px -2px -14px;
+  pointer-events: none;
+  background: var(--mark-ring) 0 0 / 100% 100% no-repeat;
 }
 
-button, input, select {
-  font-variation-settings: inherit;
-  font-synthesis-weight: inherit;
-}
+.small { font-size: 15px; color: var(--ink-2); }
+summary { width: fit-content; cursor: pointer; }
+summary::marker { color: var(--ink-3); }
+summary:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
 
-em, i, cite, dfn, var, address, .graph-hint {
-  font-style: normal;
+/* The paste box: a field five rules tall, with the side line of a quote. */
+.paste {
+  max-width: none;
+  height: calc(var(--L) * 5);
+  padding: 1px 2px 0 1.4em;
+  resize: none;
+  font: 15px/var(--L) ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  background:
+    var(--mark-side) .4em 0 / 4px calc(100% - var(--lift) - 4px) no-repeat,
+    var(--mark-line) 0 calc(100% - var(--lift) + 3px) / 100% 8px no-repeat;
 }
-
-/* Text on an ink fill uses the paper colour. */
-.btn-primary,
-.btn-share {
-  color: var(--on-accent);
+.paste[aria-invalid="true"] {
+  background:
+    var(--mark-side) .4em 0 / 4px calc(100% - var(--lift) - 4px) no-repeat,
+    var(--mark-wave) 0 calc(100% - var(--lift) + 3px) / 60px 8px repeat-x;
 }
+.field::placeholder { color: var(--ink-2); opacity: 1; }
+.paste::placeholder { font: 300 18px/var(--L) var(--face); }
+.error:empty { display: none; }
+#csv-encoding { min-width: 8em; }
 
-/* Red is used only for errors. */
-.error-msg {
-  color: var(--error);
-  border-color: var(--error);
-  background: color-mix(in srgb, var(--error) 8%, var(--bg));
-}
+/* Terms and their meanings. */
+.terms { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.6em; }
+.terms dd { color: var(--ink-2); }
 
-/* An element with the hidden attribute is always hidden. */
-[hidden] {
-  display: none !important;
-}
+/* The reader measures the results, so they are at the neat end of the dial. */
+#results { --informal: 0; }
+#graph-section { max-width: none; scroll-margin-top: var(--L); }
+.plate { display: grid; grid-template-columns: minmax(0, 42em) minmax(0, 1fr); column-gap: 2em; }
+.stat + .stat { margin-top: var(--L); }
+.stat span { display: block; overflow-wrap: anywhere; }
+.stat-label { font-size: 15px; color: var(--ink-2); }
+.stat-val { font-size: 26px; position: relative; top: calc(var(--sit) - var(--lift)); }
 
-/* Text inside charts uses the neatest setting. */
-#chart-graph svg text,
-#chart-donut svg text {
-  font-variation-settings: "INFM" 0;
-}
-
-/* Table pager. */
-.pager {
-  display: flex;
-  gap: 0.8rem;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 1rem;
-}
-
-.pager button {
-  font-size: 1rem;
-  padding: 0.35rem 1rem;
-  background: transparent;
-  border: 2px solid var(--border);
-  color: var(--text);
-}
-
-.pager button:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.pager button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.pager span {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Import encoding and filter fields. */
-#csv-encoding,
-#import-filter {
-  max-width: 100%;
-  padding: 0.45rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 1rem;
-}
-
-#import-filter::placeholder {
-  color: var(--text-subtle);
-}
-
-dialog.modal-card #import-filter {
-  width: 100%;
-  margin-bottom: 1rem;
-}
-
-/* Note shown under the table controls. */
-#export-note {
-  flex: 1 1 100%;
-  max-width: 900px;
-  margin: 0 auto 0.8rem;
-  padding: 0 1rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-/* Donut chart. */
-#chart-donut {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 1rem auto;
-}
-
-#chart-donut svg {
+/* The graph is drawn on the sheet, and its height is cut to whole rules. */
+#chart-graph svg {
   display: block;
-  flex: none;
-  width: 150px;
-  height: 150px;
-  max-width: 100%;
+  height: round(down, clamp(420px, 70vh, 680px), var(--L));
+  touch-action: none;
 }
-
-#chart-donut svg text {
-  fill: var(--text);
+.node-label {
+  font-size: 12px;
+  fill: var(--ink);
+  paint-order: stroke fill;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
+.center-node circle { stroke: var(--paper); }
+.faded { opacity: .15; }
+.friend-node:focus-visible { outline: none; }
+.friend-node:is(.highlight, :focus-visible) .node-bg { stroke: var(--ink); stroke-width: 3; }
 
-#chart-donut figcaption {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  text-align: center;
-}
+.legend, #contributors { display: flex; flex-wrap: wrap; column-gap: 1.6em; }
+.dot, .dash { display: inline-block; width: 12px; margin-right: 4px; }
+.dot { height: 12px; vertical-align: -1px; border: 2px solid var(--ink-2); border-radius: 50%; }
+.dot-solid { background: var(--ink); border-color: var(--ink); }
+.dot-unknown { border-style: dotted; }
+.dash { width: 24px; vertical-align: 4px; border-top: 2px dashed var(--accent2); }
+.contributor-chip { overflow-wrap: anywhere; }
+.contributor-chip .chip-count { margin-left: .5em; }
+.contributor-chip .chip-remove { padding: 0 8px; background: none; text-decoration: none; }
 
-/* Contributor chips have no avatars, and their IDs use tabular figures and wrap. */
-.contributor-chip {
-  max-width: 100%;
-  padding: 0.2rem 0.5rem;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums slashed-zero;
-  letter-spacing: 0.02em;
+.d3-tooltip {
+  position: fixed;
+  display: none;
+  z-index: 1000;
+  max-width: 260px;
+  padding: 0 12px 0 16px;
+  font-size: 15px;
+  line-height: 24px;
+  pointer-events: none;
   overflow-wrap: anywhere;
+  background: var(--mark-side) 4px 0 / 4px 100% no-repeat, var(--paper);
 }
+/* Iansui has one weight, so bold would stress the ID beside a Chinese name and not the name. */
+.d3-tooltip strong { font-weight: inherit; }
 
-/* On narrow screens the table scrolls sideways inside its container. */
-@media (max-width: 600px) {
-  #table-container {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  #table-container table {
-    min-width: 520px;
-  }
-}
-
-/* Reduced motion. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-.stat-val, .d3-tooltip, .td-name { overflow-wrap: anywhere; }
+/* The table */
+#search-input { width: 14em; }
+#search-count { color: var(--ink-2); }
 .profile-link { white-space: pre-wrap; }
+#table-container small { font-size: 15px; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-left: .4em; }
+#table-container td { overflow-wrap: anywhere; }
+.pager { margin-top: var(--L); font-variant-numeric: tabular-nums; }
+
+/* A message, on a strip of the paper at the foot of the window. */
+#toast {
+  position: fixed;
+  left: var(--column-left);
+  bottom: var(--L);
+  z-index: 9;
+  padding-right: 1em;
+  font-size: 22px;
+  visibility: hidden;
+  background: var(--mark-line) 0 100% / 100% 8px no-repeat, var(--paper);
+}
+#toast.show { visibility: visible; }
+
+/* The dialog is another sheet of the same paper. */
+dialog {
+  width: min(30em, 100% - 24px);
+  padding: var(--L);
+  border: 0;
+  color: var(--ink);
+  background: repeating-linear-gradient(transparent 0 calc(var(--L) - 1px), var(--rule) calc(var(--L) - 1px) var(--L)), var(--paper);
+}
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog .doc { margin-top: 0; }
+dialog .field { width: 100%; max-width: none; }
+
+footer .signature { --s: 26px; }
+
+@media (max-width: 1100px) {
+  .plate { display: block; }
+  #stats-bar { display: flex; flex-wrap: wrap; column-gap: 2.4em; }
+  .stat + .stat { margin-top: 0; }
+}
+
+/* The Chinese title is one line on a phone. */
+@media (max-width: 720px) {
+  h1 { font-size: min(54px, 8.8vw); }
+  .terms { display: block; }
+  .stat-val { font-size: 22px; }
+}

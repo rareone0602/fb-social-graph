@@ -14,9 +14,9 @@ const filter = byId('import-filter');
 const share = byId('btn-share');
 let view, page, report, capture, resizeTimer, toastTimer, searchTimer;
 
-function showError(message = '') {
+function showError(message = '', invalid = false) {
   byId('error-msg').textContent = message;
-  byId('error-msg').style.display = message ? 'block' : 'none';
+  input.setAttribute('aria-invalid', invalid);
 }
 
 function toast(message) {
@@ -85,7 +85,7 @@ function updateReport() {
 
 function fail(message) {
   reset();
-  showError(message);
+  showError(message, true);
 }
 
 function receive(data) {
