@@ -181,7 +181,7 @@ export function renderGraph({ top, links }) {
   centerG.append('circle')
     .attr('cx', cx).attr('cy', cy).attr('r', CENTER_R)
     .attr('fill', 'var(--accent)')
-    .attr('stroke', '#fff')
+    .attr('stroke', 'var(--paper)')
     .attr('stroke-width', 2);
 
   centerG.append('text')

@@ -115,7 +115,6 @@ summary:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px;
   stroke-width: 3px;
   stroke-linejoin: round;
 }
-.center-node circle { stroke: var(--paper); }
 .faded { opacity: .15; }
 .friend-node:focus-visible { outline: none; }
 .friend-node:is(.highlight, :focus-visible) .node-bg { stroke: var(--ink); stroke-width: 3; }

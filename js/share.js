@@ -32,13 +32,60 @@ export async function shareGraph({ capture, signal, title, download, platform = 
   return 'toastSaved';
 }
 
-export function captureGraphAsPng(signal) {
+// An image cannot use the page's fonts, and the CSP forbids fetching them to embed. A canvas can use them.
+// The image therefore holds the shapes, and the canvas writes the words in the styles computed for the live graph.
+function readWords(svg) {
+  const toGraph = svg.querySelector('.zoom-root').getCTM().inverse();
+  return Array.from(svg.querySelectorAll('text'), el => {
+    const style = getComputedStyle(el);
+    return {
+      text: el.textContent,
+      x: Number(el.getAttribute('x')),
+      y: Number(el.getAttribute('y')),
+      matrix: toGraph.multiply(el.getCTM()),
+      font: `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`,
+      fill: style.fill,
+      halo: style.stroke === 'none' ? null : style.stroke,
+      central: el.getAttribute('dominant-baseline') === 'central',
+      align: 'center',
+    };
+  });
+}
+
+function writeWords(ctx, words) {
+  for (const { text, x, y, matrix, font, fill, halo, central, align } of words) {
+    ctx.save();
+    if (matrix) ctx.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
+    ctx.font = font;
+    ctx.textAlign = align;
+    const { fontBoundingBoxAscent, fontBoundingBoxDescent } = ctx.measureText(text);
+    const baseline = central ? y + (fontBoundingBoxAscent - fontBoundingBoxDescent) / 2 : y;
+    if (halo) {
+      ctx.strokeStyle = halo;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(text, x, baseline);
+    }
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, baseline);
+    ctx.restore();
+  }
+}
+
+export async function captureGraphAsPng(signal) {
   const svg = document.querySelector('#chart-graph svg');
   if (!svg || signal.aborted) return null;
   const clone = svg.cloneNode(true);
   const cs = getComputedStyle(document.documentElement);
   const color = key => cs.getPropertyValue(key).trim();
   const { width, height } = svg.viewBox.baseVal;
+  const words = readWords(svg);
+  const write = (text, y, size) => words.push({
+    text, x: 24, y, font: `300 ${size}px ${getComputedStyle(document.body).fontFamily}`, fill: color('--ink'), align: 'left',
+  });
+  // The picture travels without the page, so the qualification goes with it.
+  write(svg.getAttribute('aria-label'), 32, 22);
+  write(t('qualification'), height - 16, 15);
   clone.setAttribute('width', width);
   clone.setAttribute('height', height);
   clone.querySelector('.zoom-root').removeAttribute('transform');
@@ -47,19 +94,7 @@ export function captureGraphAsPng(signal) {
   bg.setAttribute('height', height);
   bg.setAttribute('fill', color('--paper'));
   clone.prepend(bg);
-  function write(text, y, size) {
-    const line = document.createElementNS(svg.namespaceURI, 'text');
-    line.setAttribute('x', '24');
-    line.setAttribute('y', y);
-    line.setAttribute('fill', color('--ink'));
-    line.setAttribute('font-size', size);
-    line.setAttribute('font-family', "'Shantell Sans','Iansui',sans-serif");
-    line.textContent = text;
-    clone.append(line);
-  }
-  // The picture travels without the page, so the qualification goes with it.
-  write(svg.getAttribute('aria-label'), 32, 22);
-  write(t('qualification'), height - 16, 15);
+  for (const el of clone.querySelectorAll('text')) el.remove();
   for (const el of clone.querySelectorAll('*')) {
     el.removeAttribute('style');
     for (const key of ['fill', 'stroke']) {
@@ -67,14 +102,9 @@ export function captureGraphAsPng(signal) {
       if (match) el.setAttribute(key, color(match[1]));
     }
   }
-  for (const el of clone.querySelectorAll('.node-label')) {
-    el.setAttribute('fill', color('--ink'));
-    el.setAttribute('stroke', color('--paper'));
-    el.setAttribute('stroke-width', '3');
-    el.setAttribute('paint-order', 'stroke fill');
-    el.setAttribute('font-family', "'Shantell Sans','Iansui',sans-serif");
-    el.setAttribute('font-size', '12');
-  }
+  // Every word is also on the page, so its font is loaded or on its way.
+  await document.fonts.ready;
+  if (signal.aborted) return null;
   const xml = new XMLSerializer().serializeToString(clone);
   const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
   return new Promise(resolve => {
@@ -98,6 +128,7 @@ export function captureGraphAsPng(signal) {
         const ctx = canvas.getContext('2d');
         ctx.scale(2, 2);
         ctx.drawImage(image, 0, 0);
+        writeWords(ctx, words);
         canvas.toBlob(blob => { if (!signal.aborted) finish(blob); }, 'image/png');
       } catch { cancel(); }
     };

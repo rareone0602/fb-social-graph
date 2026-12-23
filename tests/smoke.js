@@ -219,9 +219,17 @@ try {
       effects.download++;
       clickLink.call(this);
     };
+    window.written = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text, ...at) {
+      written.push({ text, house: this.font.includes('px "Shantell Sans",') && document.fonts.check(this.font.split(',')[0], text) });
+      fillText.call(this, text, ...at);
+    };
+    window.words = Array.from(document.querySelectorAll('#chart-graph text'), n => n.textContent);
     click('btn-share');
   `);
   const png = await downloaded('affinity_orbit.png');
+  assert.equal(await evaluate("written.length === words.length + 2 && words.every((w, i) => w === written[i].text) && written.every(w => w.house)"), true);
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   assert.deepEqual(await evaluate('effects'), { share: 1, clipboard: 1, download: 1 });
   assert.equal(await evaluate("el('toast').textContent"), 'Graph download started.');
